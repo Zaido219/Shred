@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Shred.App (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Shred.App (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
