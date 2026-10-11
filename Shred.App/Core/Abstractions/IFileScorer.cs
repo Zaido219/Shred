@@ -12,6 +12,7 @@ namespace Shred.App.Core.Abstractions
     internal interface IFileScorer
     {
         // no need to give file path,FileMetadata already contains the file path and other metadata
-        EvaluationResult EvaluateFile(FileMetadata file);
+        EvaluationResult Evaluate(FileMetadata file);
     }
 }
+
