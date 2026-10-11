@@ -56,14 +56,14 @@ namespace Shred.App.Core.Heuristics
             }
 
             // 3. File size: larger files can reclaim more space.
-            double sizeInGb = file.Size / (1024d * 1024 * 1024);
+            double sizeInGb = file.FileSizeBytes / (1024d * 1024 * 1024);
 
             if (sizeInGb >= 1)
             {
                 score += 20;
                 reasons.Add("The file occupies at least 1 GB.");
             }
-            else if (file.Size >= 100 * 1024 * 1024)
+            else if (file.FileSizeBytes >= 100 * 1024 * 1024)
             {
                 score += 10;
                 reasons.Add("The file occupies at least 100 MB.");
