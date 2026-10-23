@@ -4,6 +4,7 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
+  <Project Path="../Shred.Tests/Shred.Tests.csproj" Id="8420f086-9b84-41e7-b74c-0d437d1ca7b0" />
   <Project Path="Shred.App.csproj">
     <Platform Solution="*|ARM64" Project="ARM64" />
     <Platform Solution="*|x64" Project="x64" />
