@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Shred.App.Core.Models;
 
 namespace Shred.App.Services
 {
@@ -30,22 +30,23 @@ namespace Shred.App.Services
     }
 
     /// <summary>
-    /// Scans directories and extracts raw <see cref="FileInfo"/> metadata.
+    /// Scans directories and extracts raw file metadata as <see cref="FileMetadata"/>.
     /// </summary>
     internal class FileScannerService
     {
+        private const string ZoneIdentifierStream = ":Zone.Identifier";
+
         /// <summary>
-        /// Lazily enumerates files under the given directories.
-        /// Inaccessible directories and files are skipped silently.
+        /// Lazily enumerates files under the given directories and maps each one
+        /// to a <see cref="FileMetadata"/>. Inaccessible directories and files
+        /// that disappear mid-scan are skipped silently.
         /// </summary>
-        public IEnumerable<FileInfo> Scan(IEnumerable<string> directories, FileScanOptions? options = null)
+        public IEnumerable<FileMetadata> Scan(IEnumerable<string> directories, FileScanOptions? options = null)
         {
             ArgumentNullException.ThrowIfNull(directories);
             options ??= new FileScanOptions();
 
             var enumerationOptions = BuildEnumerationOptions(options);
-
-            // Avoid scanning the same directory twice if the caller passes duplicates.
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var dir in directories)
@@ -68,29 +69,28 @@ namespace Shred.App.Services
 
                 var root = new DirectoryInfo(fullPath);
 
-                // EnumerateFiles on DirectoryInfo yields FileInfo objects whose
-                // metadata is already populated from the directory listing.
                 foreach (var file in root.EnumerateFiles(options.SearchPattern, enumerationOptions))
                 {
-                    yield return file;
+                    var metadata = ToMetadata(file);
+                    if (metadata is not null)
+                        yield return metadata;
                 }
             }
         }
 
         /// <summary>Convenience overload for a single directory.</summary>
-        public IEnumerable<FileInfo> Scan(string directory, FileScanOptions? options = null)
+        public IEnumerable<FileMetadata> Scan(string directory, FileScanOptions? options = null)
             => Scan(new[] { directory }, options);
 
         /// <summary>
-        /// Async version that runs the scan off the calling thread (useful from the UI)
+        /// Async version that pulls results off the calling thread (useful from the UI)
         /// and supports cancellation.
         /// </summary>
-        public async IAsyncEnumerable<FileInfo> ScanAsync(
+        public async IAsyncEnumerable<FileMetadata> ScanAsync(
             IEnumerable<string> directories,
             FileScanOptions? options = null,
             [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
-            // Pull items on a thread-pool thread so a big directory doesn't block the caller.
             using var enumerator = Scan(directories, options).GetEnumerator();
 
             while (true)
@@ -106,14 +106,14 @@ namespace Shred.App.Services
         }
 
         /// <summary>Materializes a scan into a list.</summary>
-        public Task<List<FileInfo>> ScanToListAsync(
+        public Task<List<FileMetadata>> ScanToListAsync(
             IEnumerable<string> directories,
             FileScanOptions? options = null,
             CancellationToken cancellationToken = default)
         {
             return Task.Run(() =>
             {
-                var results = new List<FileInfo>();
+                var results = new List<FileMetadata>();
                 foreach (var file in Scan(directories, options))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -121,6 +121,50 @@ namespace Shred.App.Services
                 }
                 return results;
             }, cancellationToken);
+        }
+
+        /// <summary>
+        /// Maps a <see cref="FileInfo"/> to a <see cref="FileMetadata"/>.
+        /// Returns null if the file can't be read (deleted, locked down, etc.).
+        /// </summary>
+        private static FileMetadata? ToMetadata(FileInfo file)
+        {
+            try
+            {
+                return new FileMetadata
+                {
+                    FilePath = file.FullName,
+                    FileSizeBytes = file.Length,
+                    CreationTime = file.CreationTime,
+                    LastAccessTime = file.LastAccessTime,
+                    Extension = file.Extension,
+                    HasZoneIdentifier = HasZoneIdentifier(file.FullName)
+                };
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Checks for the NTFS "Zone.Identifier" alternate data stream (the
+        /// "Mark of the Web" Windows adds to downloaded files).
+        /// Always false on non-Windows platforms.
+        /// </summary>
+        private static bool HasZoneIdentifier(string filePath)
+        {
+            if (!OperatingSystem.IsWindows())
+                return false;
+
+            try
+            {
+                return File.Exists(filePath + ZoneIdentifierStream);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                return false;
+            }
         }
 
         private static EnumerationOptions BuildEnumerationOptions(FileScanOptions options)
@@ -134,7 +178,7 @@ namespace Shred.App.Services
             return new EnumerationOptions
             {
                 RecurseSubdirectories = options.Recursive,
-                IgnoreInaccessible = true,      // skip folders we can't read instead of throwing
+                IgnoreInaccessible = true,
                 AttributesToSkip = skip,
                 MatchCasing = MatchCasing.CaseInsensitive,
                 ReturnSpecialDirectories = false
