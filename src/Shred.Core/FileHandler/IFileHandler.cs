@@ -1,8 +1,8 @@
+using Shred.Core.Models;
+
 namespace Shred.Core.FileHandler;
 
-using Core.Models;
 public interface IFileHandler
 {
-    IEnumerable<IGrouping<string, FileEntry>> GroupByFolder(
-        IEnumerable<FileEntry> entries);
+    IEnumerable<IGrouping<string, FileEntry>> GroupByFolder(string directoryPath);
 }
