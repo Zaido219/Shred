@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Shred.Core\Shred.Core.csproj" />
+    <ProjectReference Include="..\..\src\Shred.Cli\Shred.Cli.csproj" />
   </ItemGroup>
 
 </Project>
