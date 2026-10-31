@@ -21,11 +21,13 @@ public class FileScannerTests
 
             var entries = new FileScanner().Scan(directory.FullName).ToList();
 
-            var entry = Assert.Single(entries);
+            Assert.Equal(2, entries.Count);
+
+            var entry = Assert.Single(entries, item => item.Name == "report.txt");
             Assert.Equal(filePath, entry.Path);
-            Assert.Equal("report.txt", entry.Name);
             Assert.Equal(".txt", entry.Extension);
             Assert.Equal(5, entry.SizeBytes);
+            Assert.Contains(entries, item => item.Name == "other.txt");
         }
         finally
         {
@@ -112,6 +114,63 @@ public class FileScannerTests
 
         Assert.Throws<ArgumentNullException>(
             () => scanner.Scan(null!).ToList());
+    }
+
+    [Fact]
+    public void Scan_SkipsReparsePointDirectories()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        var target = Directory.CreateTempSubdirectory();
+        var linkPath = Path.Combine(root.FullName, "linked");
+
+        try
+        {
+            File.WriteAllText(Path.Combine(root.FullName, "inside.txt"), "inside");
+            File.WriteAllText(Path.Combine(target.FullName, "outside.txt"), "outside");
+            Directory.CreateSymbolicLink(linkPath, target.FullName);
+
+            var entries = new FileScanner().Scan(root.FullName).ToList();
+
+            Assert.Equal("inside.txt", Assert.Single(entries).Name);
+        }
+        finally
+        {
+            if (Directory.Exists(linkPath))
+            {
+                Directory.Delete(linkPath);
+            }
+
+            root.Delete(recursive: true);
+            target.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Scan_SkipsReparsePointRoot()
+    {
+        var parent = Directory.CreateTempSubdirectory();
+        var target = Directory.CreateTempSubdirectory();
+        var linkPath = Path.Combine(parent.FullName, "linked-root");
+
+        try
+        {
+            File.WriteAllText(Path.Combine(target.FullName, "outside.txt"), "outside");
+            Directory.CreateSymbolicLink(linkPath, target.FullName);
+
+            var entries = new FileScanner().Scan(linkPath).ToList();
+
+            Assert.Empty(entries);
+        }
+        finally
+        {
+            if (Directory.Exists(linkPath))
+            {
+                Directory.Delete(linkPath);
+            }
+
+            parent.Delete(recursive: true);
+            target.Delete(recursive: true);
+        }
     }
 
     private static (DirectoryInfo Directory, string FilePath) CreateAttributedFile(

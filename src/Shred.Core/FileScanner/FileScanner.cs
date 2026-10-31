@@ -1,4 +1,3 @@
-using System.Reflection;
 using Shred.Core.Models;
 
 namespace Shred.Core.Scanner;
@@ -9,7 +8,14 @@ public class FileScanner : IFileScanner
         ArgumentNullException.ThrowIfNull(directoryPath);
         scanOptions ??= new ScanOptions();
 
-        var attributesToSkip = FileAttributes.Hidden | FileAttributes.System;
+        if ((File.GetAttributes(directoryPath) & FileAttributes.ReparsePoint) != 0)
+        {
+            yield break;
+        }
+
+        var attributesToSkip = FileAttributes.Hidden
+            | FileAttributes.System
+            | FileAttributes.ReparsePoint;
 
         if(scanOptions.IncludeHidden)
             attributesToSkip &= ~FileAttributes.Hidden;
@@ -19,7 +25,9 @@ public class FileScanner : IFileScanner
 
         var enumerateOptions = new EnumerationOptions
         {
-            AttributesToSkip = attributesToSkip
+            AttributesToSkip = attributesToSkip,
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true
         };
 
         foreach (var filePath in Directory.EnumerateFiles(
