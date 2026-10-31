@@ -3,6 +3,17 @@ using Shred.Core.Models;
 namespace Shred.Core.Scanner;
 public class FileScanner : IFileScanner
 {
+    private static HashSet<string> IgnoreList =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+             ".git",
+        "node_modules",
+        "bin",
+        "obj",
+        "AppData",
+        "$RECYCLE.BIN",
+        "System Volume Information"
+        };
     public IEnumerable<FileEntry> Scan(string directoryPath, ScanOptions? scanOptions = null)
     {
         ArgumentNullException.ThrowIfNull(directoryPath);
