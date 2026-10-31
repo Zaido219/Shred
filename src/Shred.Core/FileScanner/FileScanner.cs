@@ -1,12 +1,13 @@
 using Shred.Core.Models;
 
 namespace Shred.Core.Scanner;
+
 public class FileScanner : IFileScanner
 {
-    private static HashSet<string> IgnoreList =
+    private static readonly HashSet<string> IgnoreList =
         new(StringComparer.OrdinalIgnoreCase)
         {
-             ".git",
+        ".git",
         "node_modules",
         "bin",
         "obj",
@@ -28,23 +29,41 @@ public class FileScanner : IFileScanner
             | FileAttributes.System
             | FileAttributes.ReparsePoint;
 
-        if(scanOptions.IncludeHidden)
+        if (scanOptions.IncludeHidden)
             attributesToSkip &= ~FileAttributes.Hidden;
 
-        if(scanOptions.IncludeSystem)
+        if (scanOptions.IncludeSystem)
             attributesToSkip &= ~FileAttributes.System;
 
         var enumerateOptions = new EnumerationOptions
         {
             AttributesToSkip = attributesToSkip,
-            RecurseSubdirectories = true,
+            RecurseSubdirectories = false,
             IgnoreInaccessible = true
         };
 
-        foreach (var filePath in Directory.EnumerateFiles(
-                directoryPath, "*", enumerateOptions))
+        var directoriesToScan = new Stack<string>();
+        directoriesToScan.Push(directoryPath);
+
+
+        while (directoriesToScan.Count > 0)
         {
-            yield return FileEntry.FromFileInfo(new FileInfo(filePath));
+            var currentDirectory = directoriesToScan.Pop();
+            foreach (var filePath in Directory.EnumerateFiles(
+                currentDirectory, "*", enumerateOptions))
+            {
+                yield return FileEntry.FromFileInfo(new FileInfo(filePath));
+            }
+            foreach (var childDirectory in Directory.EnumerateDirectories(
+                 currentDirectory, "*", enumerateOptions))
+            {
+                var directoryName = Path.GetFileName(childDirectory);
+
+                if (!IgnoreList.Contains(directoryName))
+                {
+                    directoriesToScan.Push(childDirectory);
+                }
+            }
         }
 
     }

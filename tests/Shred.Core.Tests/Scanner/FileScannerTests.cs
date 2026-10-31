@@ -173,6 +173,48 @@ public class FileScannerTests
         }
     }
 
+    [Fact]
+    public void Scan_SkipsIgnoredDirectoriesAndScansOtherSubdirectories()
+    {
+        var root = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            File.WriteAllText(Path.Combine(root.FullName, "root.txt"), "root");
+
+            var normalDirectory = Directory.CreateDirectory(
+                Path.Combine(root.FullName, "normal"));
+            File.WriteAllText(
+                Path.Combine(normalDirectory.FullName, "kept.txt"),
+                "kept");
+
+            var binDirectory = Directory.CreateDirectory(
+                Path.Combine(root.FullName, "bin"));
+            File.WriteAllText(
+                Path.Combine(binDirectory.FullName, "ignored-bin.txt"),
+                "ignored");
+
+            var gitDirectory = Directory.CreateDirectory(
+                Path.Combine(root.FullName, ".GIT"));
+            File.WriteAllText(
+                Path.Combine(gitDirectory.FullName, "ignored-git.txt"),
+                "ignored");
+
+            var entries = new FileScanner().Scan(root.FullName).ToList();
+            var names = entries.Select(entry => entry.Name).ToHashSet();
+
+            Assert.Equal(2, names.Count);
+            Assert.Contains("root.txt", names);
+            Assert.Contains("kept.txt", names);
+            Assert.DoesNotContain("ignored-bin.txt", names);
+            Assert.DoesNotContain("ignored-git.txt", names);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
     private static (DirectoryInfo Directory, string FilePath) CreateAttributedFile(
         string fileName,
         FileAttributes attribute)
