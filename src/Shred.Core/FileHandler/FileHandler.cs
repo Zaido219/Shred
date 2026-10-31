@@ -5,9 +5,9 @@ namespace Shred.Core.FileHandler;
 
 public class FileHandler(IFileScanner scanner) : IFileHandler
 {
-    public IEnumerable<IGrouping<string, FileEntry>> GroupByFolder(string directoryPath)
+    public IEnumerable<IGrouping<string, FileEntry>> GroupByFolder(string directoryPath, ScanOptions scanOptions)
     {
-        return scanner.Scan(directoryPath)
+        return scanner.Scan(directoryPath, scanOptions)
             .GroupBy(entry => entry.ParentFolder);
     }
 }

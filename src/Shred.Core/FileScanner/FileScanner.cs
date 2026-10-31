@@ -3,7 +3,7 @@ using Shred.Core.Models;
 namespace Shred.Core.Scanner;
 public class FileScanner : IFileScanner
 {
-    public IEnumerable<FileEntry> Scan(string directoryPath)
+    public IEnumerable<FileEntry> Scan(string directoryPath, ScanOptions scanOptions)
     {
         ArgumentNullException.ThrowIfNull(directoryPath);
         foreach (var filePath in Directory.EnumerateFiles(directoryPath))
