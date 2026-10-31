@@ -7,16 +7,17 @@ var scanner = new FileScanner();
 var handler = new FileHandlerService(scanner);
 var renderer = new ConsoleRenderer();
 var filePath = KnownFolders.GetDefaultRoots();
+var scanOptions = new ScanOptions();
 
 if(args.Length == 0)
 {
     // loop over the roots then feed them to scanner
     foreach (var path in filePath)
     {
-        renderer.Render(handler.GroupByFolder(path));
+        renderer.Render(handler.GroupByFolder(path, scanOptions));
     }
 }
 else
 {
-    renderer.Render(handler.GroupByFolder(args[0]));
+    renderer.Render(handler.GroupByFolder(args[0], scanOptions));
 }

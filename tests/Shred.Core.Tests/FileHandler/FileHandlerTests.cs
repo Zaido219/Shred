@@ -17,7 +17,7 @@ public class FileHandlerTests
             CreateEntry(Path.Combine(secondFolder, "three.txt")));
         var handler = new global::Shred.Core.FileHandler.FileHandler(scanner);
 
-        var groups = handler.GroupByFolder("root").ToDictionary(group => group.Key);
+        var groups = handler.GroupByFolder("root", new ScanOptions()).ToDictionary(group => group.Key);
 
         Assert.Equal(2, groups.Count);
         Assert.Equal(
@@ -42,7 +42,7 @@ public class FileHandlerTests
     {
         public string? DirectoryPath { get; private set; }
 
-        public IEnumerable<FileEntry> Scan(string directoryPath)
+        public IEnumerable<FileEntry> Scan(string directoryPath, ScanOptions scanOptions)
         {
             DirectoryPath = directoryPath;
             return entries;
