@@ -28,12 +28,12 @@ Goal: the console prints files grouped by folder, sorted by date.
 
 Goal: scan only the places where you keep your own files, skip system clutter, and survive anything the file system throws at it.
 
-- [ ] **T2.1** Add `KnownFolders` in Core that returns the default scan roots: Desktop, Documents, Pictures, Videos, Music (via `Environment.GetFolderPath`) plus Downloads (`UserProfile` + `Downloads`). Drop any folder that doesn't exist and de-duplicate paths.
-- [ ] **T2.2** Change the CLI so that with no arguments it scans all known folders, and with `args[0]` it scans only that path. Update the T1.5 default accordingly.
-- [ ] **T2.3** Introduce `ScanOptions` (a `record`) with `IncludeHidden` and `IncludeSystem`, both `false` by default. Pass it to `FileScanner.Scan` and map it to `EnumerationOptions.AttributesToSkip`.
+- [x] **T2.1** Add `KnownFolders` in Core that returns the default scan roots: Desktop, Documents, Pictures, Videos, Music (via `Environment.GetFolderPath`) plus Downloads (`UserProfile` + `Downloads`). Drop any folder that doesn't exist and de-duplicate paths.
+- [x] **T2.2** Change the CLI so that with no arguments it scans all known folders, and with `args[0]` it scans only that path. Update the T1.5 default accordingly.
+- [x] **T2.3** Introduce `ScanOptions` (a `record`) with `IncludeHidden` and `IncludeSystem`, both `false` by default. Pass it to `FileScanner.Scan` and map it to `EnumerationOptions.AttributesToSkip`.
 - [x] **T2.4** Skip reparse points (symlinks and junctions) so the scanner can't loop or wander outside the chosen roots, e.g. OneDrive placeholders or linked folders.
-- [ ] **T2.5** Add an ignore list for folders that aren't "your files": `.git`, `node_modules`, `bin`, `obj`, `AppData`, `$RECYCLE.BIN`, `System Volume Information`. Keep it in one place so it's easy to extend.
-- [ ] **T2.6** Handle access errors per file. Wrap the `FileInfo` reads in try/catch for `UnauthorizedAccessException`, `PathTooLongException`, `FileNotFoundException` (file deleted mid-scan) and `IOException`. Skip the file, never crash.
+- [x] **T2.5** Add an ignore list for folders that aren't "your files": `.git`, `node_modules`, `bin`, `obj`, `AppData`, `$RECYCLE.BIN`, `System Volume Information`. Keep it in one place so it's easy to extend.
+- [] **T2.6** Handle access errors per file. Wrap the `FileInfo` reads in try/catch for `UnauthorizedAccessException`, `PathTooLongException`, `FileNotFoundException` (file deleted mid-scan) and `IOException`. Skip the file, never crash.
 - [ ] **T2.7** Have the scanner return a `ScanResult` (entries plus a `SkippedCount` and a list of skipped paths with reasons). Print a one-line summary at the end: `Scanned N files, skipped M (see --verbose)`.
 - [ ] **T2.8** Add xUnit tests using a temp directory: a hidden file is skipped, a system-attributed file is skipped, an ignored folder is skipped, `IncludeHidden = true` brings the hidden file back, and a missing root doesn't throw.
 - [ ] **T2.9** Run it on your real machine, check the skip counts look sensible, update the README (default folders, new behavior), tick the roadmap and commit.
