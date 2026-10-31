@@ -3,6 +3,7 @@
 ## Project context
 - Shred is a Windows desktop utility that finds file clutter. It is built iteratively; `ROADMAP.md` is the source of truth for scope. Work only on the current iteration's tasks unless asked otherwise.
 - Stack: C# and .NET 10. Follow the existing code style, naming and project structure.
+- Treat `ROADMAP.md` as strictly read-only. Never edit, create, delete, rename, reformat, or otherwise modify it, including changing task checkboxes or status markers.
 
 ## Architecture
 - `src/Shred.Core`: scanning, grouping, sorting, and later scoring and deletion. It must have no console or UI dependencies, so a GUI can reuse it later.
