@@ -1,2 +1,2 @@
-- **Iteration 2:** real-world filtering (known folders only, skip System/Hidden, handle access errors)
+- **Iteration 3:** sorting options (`--sort touch|size|type|created`, `--desc`, `--top N`)
 
