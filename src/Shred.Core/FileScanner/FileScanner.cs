@@ -49,13 +49,34 @@ public class FileScanner : IFileScanner
         while (directoriesToScan.Count > 0)
         {
             var currentDirectory = directoriesToScan.Pop();
-            foreach (var filePath in Directory.EnumerateFiles(
-                currentDirectory, "*", enumerateOptions))
+            foreach (var filePath in Directory.EnumerateFiles(currentDirectory, "*", enumerateOptions))
             {
-                yield return FileEntry.FromFileInfo(new FileInfo(filePath));
+
+                FileEntry fileEntry;
+                try
+                {
+                    fileEntry = FileEntry.FromFileInfo(new FileInfo(filePath));
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // we are meant to skip here so i guess continue will suffice
+                    continue;
+                }
+                catch (PathTooLongException)
+                {
+                    continue;
+                }
+                catch (FileNotFoundException)
+                {
+                    continue;
+                }
+                catch (IOException)
+                {
+                    continue;
+                }
+                yield return fileEntry;
             }
-            foreach (var childDirectory in Directory.EnumerateDirectories(
-                 currentDirectory, "*", enumerateOptions))
+            foreach (var childDirectory in Directory.EnumerateDirectories(currentDirectory, "*", enumerateOptions))
             {
                 var directoryName = Path.GetFileName(childDirectory);
 
