@@ -3,12 +3,10 @@ using Shred.Core.Scanner;
 
 namespace Shred.Core.FileHandler;
 
-public class FileHandler(IFileScanner scanner) : IFileHandler
+public class FileHandler() : IFileHandler
 {
     public IEnumerable<IGrouping<string, FileEntry>> GroupByFolder(IEnumerable<FileEntry> fileEntries)
     {
-        var scanResult = scanner.Scan(directoryPath, scanOptions);
-        return scanResult.Entries
-            .GroupBy(entry => entry.ParentFolder);
+        return fileEntries.GroupBy(entry => entry.ParentFolder);
     }
 }
