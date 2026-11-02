@@ -14,6 +14,7 @@ if(args.Length == 0)
     // loop over the roots then feed them to scanner
     foreach (var path in filePath)
     {
+        ScanResult scanResult = scanner.Scan(path, scanOptions);
         renderer.Render(handler.GroupByFolder(path, scanOptions));
     }
 }
