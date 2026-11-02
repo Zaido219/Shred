@@ -14,12 +14,12 @@ Every iteration ends with something runnable.
 Goal: the console prints files grouped by folder, sorted by date.
 
 - [x] **T1.1** Define `FileEntry` (a `record`) in Core with the planned fields, computing `LastTouchUtc`.
-- [ ] **T1.2** Write `IFileScanner` and `FileScanner.Scan(string root)` returning `IEnumerable<FileEntry>`, using `Directory.EnumerateFiles` with `EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }`.
-- [ ] **T1.3** Write a pure function `GroupByFolder(entries)` that groups by `ParentFolder` and sorts files in each group by `LastTouchUtc` descending.
-- [ ] **T1.4** Write the console renderer in Cli: for each folder print a header with the file count, then one line per file with date, size and name.
-- [ ] **T1.5** Accept the root path as `args[0]`, defaulting to the Downloads folder (`UserProfile` + `Downloads`).
-- [ ] **T1.6** Add 2-3 xUnit tests for grouping and sorting using a temp directory.
-- [ ] **T1.7** Run it on the real Downloads folder, fix whatever breaks, update the README, and commit.
+- [x] **T1.2** Write `IFileScanner` and `FileScanner.Scan(string root)` returning `IEnumerable<FileEntry>`, using `Directory.EnumerateFiles` with `EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }`.
+- [x] **T1.3** Write a pure function `GroupByFolder(entries)` that groups by `ParentFolder` and sorts files in each group by `LastTouchUtc` descending.
+- [x] **T1.4** Write the console renderer in Cli: for each folder print a header with the file count, then one line per file with date, size and name.
+- [x] **T1.5** Accept the root path as `args[0]`, defaulting to the Downloads folder (`UserProfile` + `Downloads`).
+- [x] **T1.6** Add 2-3 xUnit tests for grouping and sorting using a temp directory.
+- [x] **T1.7** Run it on the real Downloads folder, fix whatever breaks, update the README, and commit.
 
 **Done when:** `dotnet run --project src/Shred.Cli -- "C:\Users\you\Downloads"` prints each folder with its files, newest first.
 
@@ -36,7 +36,7 @@ Goal: scan only the places where you keep your own files, skip system clutter, a
 - [x] **T2.6** Handle access errors per file. Wrap the `FileInfo` reads in try/catch for `UnauthorizedAccessException`, `PathTooLongException`, `FileNotFoundException` (file deleted mid-scan) and `IOException`. Skip the file, never crash.
 - [x] **T2.7** Have the scanner return a `ScanResult` (entries plus a `SkippedCount` and a list of skipped paths with reasons). Print a one-line summary at the end: `Scanned N files, skipped M (see --verbose)`.
 - [x] **T2.8** Add xUnit tests using a temp directory: a hidden file is skipped, a system-attributed file is skipped, an ignored folder is skipped, `IncludeHidden = true` brings the hidden file back, and a missing root doesn't throw.
-- [ ] **T2.9** Run it on your real machine, check the skip counts look sensible, update the README (default folders, new behavior), tick the roadmap and commit.
+- [x] **T2.9** Run it on your real machine, check the skip counts look sensible, update the README (default folders, new behavior), tick the roadmap and commit.
 
 **Done when:** `dotnet run --project src/Shred.Cli` with no arguments lists files from all your known folders, with no hidden or system files, no `.git` or `node_modules` noise, and a summary line instead of a crash when something is inaccessible.
 
