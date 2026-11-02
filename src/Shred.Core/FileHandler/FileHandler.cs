@@ -7,7 +7,8 @@ public class FileHandler(IFileScanner scanner) : IFileHandler
 {
     public IEnumerable<IGrouping<string, FileEntry>> GroupByFolder(string directoryPath, ScanOptions scanOptions)
     {
-        return scanner.Scan(directoryPath, scanOptions)
+        var scanResult = scanner.Scan(directoryPath, scanOptions);
+        return scanResult.Entries
             .GroupBy(entry => entry.ParentFolder);
     }
 }

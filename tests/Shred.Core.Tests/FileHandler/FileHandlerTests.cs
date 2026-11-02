@@ -42,10 +42,13 @@ public class FileHandlerTests
     {
         public string? DirectoryPath { get; private set; }
 
-        public IEnumerable<FileEntry> Scan(string directoryPath, ScanOptions scanOptions)
+        public ScanResult Scan(string directoryPath, ScanOptions scanOptions)
         {
             DirectoryPath = directoryPath;
-            return entries;
+            return new ScanResult
+            {
+                Entries = entries.ToList()
+            };
         }
     }
 }

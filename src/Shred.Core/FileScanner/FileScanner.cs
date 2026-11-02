@@ -15,14 +15,14 @@ public class FileScanner : IFileScanner
         "$RECYCLE.BIN",
         "System Volume Information"
         };
-    public IEnumerable<FileEntry> Scan(string directoryPath, ScanOptions? scanOptions = null)
+    public ScanResult Scan(string directoryPath, ScanOptions? scanOptions = null)
     {
         ArgumentNullException.ThrowIfNull(directoryPath);
         scanOptions ??= new ScanOptions();
 
         if ((File.GetAttributes(directoryPath) & FileAttributes.ReparsePoint) != 0)
         {
-            yield break;
+            return new ScanResult();
         }
 
         var attributesToSkip = FileAttributes.Hidden
@@ -45,6 +45,8 @@ public class FileScanner : IFileScanner
         var directoriesToScan = new Stack<string>();
         directoriesToScan.Push(directoryPath);
 
+        List<FileEntry> fileEntries = new();
+        List<SkippedFile> skippedFiles = new();
 
         while (directoriesToScan.Count > 0)
         {
@@ -56,25 +58,48 @@ public class FileScanner : IFileScanner
                 try
                 {
                     fileEntry = FileEntry.FromFileInfo(new FileInfo(filePath));
+                    fileEntries.Add(fileEntry);
                 }
                 catch (UnauthorizedAccessException)
                 {
-                    // we are meant to skip here so i guess continue will suffice
+                    SkippedFile skippedFile = new SkippedFile();
+                    skippedFile.FilePath = filePath;
+                    skippedFile.SkippedReason = "UnauthorizedAccessException";
+
+                    skippedFiles.Add(skippedFile);
+
                     continue;
                 }
                 catch (PathTooLongException)
                 {
+                    SkippedFile skippedFile = new SkippedFile();
+                    skippedFile.FilePath = filePath;
+                    skippedFile.SkippedReason = "PathTooLongException";
+
+                    skippedFiles.Add(skippedFile);
+
                     continue;
                 }
                 catch (FileNotFoundException)
                 {
+                    SkippedFile skippedFile = new SkippedFile();
+                    skippedFile.FilePath = filePath;
+                    skippedFile.SkippedReason = "FileNotFoundException";
+
+                    skippedFiles.Add(skippedFile);
+
                     continue;
                 }
                 catch (IOException)
                 {
+                    SkippedFile skippedFile = new SkippedFile();
+                    skippedFile.FilePath = filePath;
+                    skippedFile.SkippedReason = "IOException";
+
+                    skippedFiles.Add(skippedFile);
+
                     continue;
                 }
-                yield return fileEntry;
             }
             foreach (var childDirectory in Directory.EnumerateDirectories(currentDirectory, "*", enumerateOptions))
             {
@@ -86,6 +111,13 @@ public class FileScanner : IFileScanner
                 }
             }
         }
+        // return one ScanResult from those 2 collections
+                ScanResult scanResult = new ScanResult();
+                scanResult.Entries = fileEntries;
+                scanResult.SkippedFiles = skippedFiles;
+
+
+                return scanResult;
 
     }
 }

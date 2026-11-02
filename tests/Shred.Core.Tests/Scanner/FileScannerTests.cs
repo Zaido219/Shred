@@ -19,9 +19,12 @@ public class FileScannerTests
                 Path.Combine(directory.FullName, "nested"));
             File.WriteAllText(Path.Combine(nestedDirectory.FullName, "other.txt"), "nested");
 
-            var entries = new FileScanner().Scan(directory.FullName).ToList();
+            var result = new FileScanner().Scan(directory.FullName);
+            var entries = result.Entries;
 
             Assert.Equal(2, entries.Count);
+            Assert.Empty(result.SkippedFiles);
+            Assert.Equal(0, result.SkippedCount);
 
             var entry = Assert.Single(entries, item => item.Name == "report.txt");
             Assert.Equal(filePath, entry.Path);
@@ -42,9 +45,9 @@ public class FileScannerTests
 
         try
         {
-            var entries = new FileScanner().Scan(directory.FullName).ToList();
+            var result = new FileScanner().Scan(directory.FullName);
 
-            Assert.Empty(entries);
+            Assert.Empty(result.Entries);
         }
         finally
         {
@@ -59,11 +62,10 @@ public class FileScannerTests
 
         try
         {
-            var entries = new FileScanner()
-                .Scan(directory.FullName, new ScanOptions { IncludeHidden = true })
-                .ToList();
+            var result = new FileScanner()
+                .Scan(directory.FullName, new ScanOptions { IncludeHidden = true });
 
-            Assert.Equal("hidden.txt", Assert.Single(entries).Name);
+            Assert.Equal("hidden.txt", Assert.Single(result.Entries).Name);
         }
         finally
         {
@@ -78,9 +80,9 @@ public class FileScannerTests
 
         try
         {
-            var entries = new FileScanner().Scan(directory.FullName).ToList();
+            var result = new FileScanner().Scan(directory.FullName);
 
-            Assert.Empty(entries);
+            Assert.Empty(result.Entries);
         }
         finally
         {
@@ -95,11 +97,10 @@ public class FileScannerTests
 
         try
         {
-            var entries = new FileScanner()
-                .Scan(directory.FullName, new ScanOptions { IncludeSystem = true })
-                .ToList();
+            var result = new FileScanner()
+                .Scan(directory.FullName, new ScanOptions { IncludeSystem = true });
 
-            Assert.Equal("system.txt", Assert.Single(entries).Name);
+            Assert.Equal("system.txt", Assert.Single(result.Entries).Name);
         }
         finally
         {
@@ -113,7 +114,7 @@ public class FileScannerTests
         var scanner = new FileScanner();
 
         Assert.Throws<ArgumentNullException>(
-            () => scanner.Scan(null!).ToList());
+            () => scanner.Scan(null!));
     }
 
     [Fact]
@@ -129,9 +130,9 @@ public class FileScannerTests
             File.WriteAllText(Path.Combine(target.FullName, "outside.txt"), "outside");
             Directory.CreateSymbolicLink(linkPath, target.FullName);
 
-            var entries = new FileScanner().Scan(root.FullName).ToList();
+            var result = new FileScanner().Scan(root.FullName);
 
-            Assert.Equal("inside.txt", Assert.Single(entries).Name);
+            Assert.Equal("inside.txt", Assert.Single(result.Entries).Name);
         }
         finally
         {
@@ -157,9 +158,9 @@ public class FileScannerTests
             File.WriteAllText(Path.Combine(target.FullName, "outside.txt"), "outside");
             Directory.CreateSymbolicLink(linkPath, target.FullName);
 
-            var entries = new FileScanner().Scan(linkPath).ToList();
+            var result = new FileScanner().Scan(linkPath);
 
-            Assert.Empty(entries);
+            Assert.Empty(result.Entries);
         }
         finally
         {
@@ -200,7 +201,8 @@ public class FileScannerTests
                 Path.Combine(gitDirectory.FullName, "ignored-git.txt"),
                 "ignored");
 
-            var entries = new FileScanner().Scan(root.FullName).ToList();
+            var result = new FileScanner().Scan(root.FullName);
+            var entries = result.Entries;
             var names = entries.Select(entry => entry.Name).ToHashSet();
 
             Assert.Equal(2, names.Count);
