@@ -20,7 +20,21 @@ public class FileScanner : IFileScanner
         ArgumentNullException.ThrowIfNull(directoryPath);
         scanOptions ??= new ScanOptions();
 
-        if ((File.GetAttributes(directoryPath) & FileAttributes.ReparsePoint) != 0)
+        FileAttributes rootAttributes;
+        try
+        {
+            rootAttributes = File.GetAttributes(directoryPath);
+        }
+        catch (FileNotFoundException)
+        {
+            return new ScanResult();
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return new ScanResult();
+        }
+
+        if ((rootAttributes & FileAttributes.ReparsePoint) != 0)
         {
             return new ScanResult();
         }

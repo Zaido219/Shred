@@ -118,6 +118,20 @@ public class FileScannerTests
     }
 
     [Fact]
+    public void Scan_ReturnsEmptyResultWhenRootDoesNotExist()
+    {
+        var missingRoot = Path.Combine(
+            Path.GetTempPath(),
+            Guid.NewGuid().ToString("N"));
+
+        var result = new FileScanner().Scan(missingRoot);
+
+        Assert.Empty(result.Entries);
+        Assert.Empty(result.SkippedFiles);
+        Assert.Equal(0, result.SkippedCount);
+    }
+
+    [Fact]
     public void Scan_SkipsReparsePointDirectories()
     {
         var root = Directory.CreateTempSubdirectory();
