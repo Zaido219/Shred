@@ -1,6 +1,6 @@
 namespace Shred.Core.Models;
 
-public enum sortkey
+public enum SortKey
 {
     Touch,
     Size,

@@ -1,3 +1,3 @@
 namespace Shred.Core.Models;
 
-record SortOptions(SortKey Key, bool Descending, int? Top);
+public sealed record SortOptions(SortKey Key, bool Descending, int? Top);
