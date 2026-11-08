@@ -3,5 +3,5 @@ namespace Shred.Cli;
 
 public interface IConsoleRenderer
 {
-    void Render(IEnumerable<IGrouping<string, FileEntry>> folders);
+    void Render(IEnumerable<IGrouping<string, FileEntry>> folders, SortOptions sortOptions, int TotalScannedFiles);
 }

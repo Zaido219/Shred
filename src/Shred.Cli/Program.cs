@@ -119,7 +119,7 @@ var sortOptions = new SortOptions(
     top);
 
 var sorted = FileSorter.Sort(allEntries, sortOptions);
-renderer.Render(handler.GroupByFolder(sorted));
+renderer.Render(handler.GroupByFolder(sorted), sortOptions, allEntries.Count);
 
 Console.WriteLine(
     $"Scanned {allEntries.Count} files, skipped {skippedCount}" +
