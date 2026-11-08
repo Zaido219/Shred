@@ -1,57 +1,126 @@
 ﻿using Shred.Cli.Renderer;
+using Shred.Core.FileHandler;
+using Shred.Core.Models;
 using Shred.Core.Scanner;
 using FileHandlerService = Shred.Core.FileHandler.FileHandler;
-using Shred.Core.Models;
 
 var scanner = new FileScanner();
 var handler = new FileHandlerService();
 var renderer = new ConsoleRenderer();
-var filePath = KnownFolders.GetDefaultRoots();
 var scanOptions = new ScanOptions();
 
-if (args.Length == 0)
+string? rootPath = null;
+bool isVerbose = false;
+bool isDesc = false;
+SortKey? sortKey = null;
+int? top = null;
+
+void Fail(string message)
 {
-    // loop over the roots then feed them to scanner
-    foreach (var path in filePath)
+    Console.WriteLine(
+        $"Error: {message} Usage: shred [path] [--sort touch|size|type|created] [--desc] [--top N] [--verbose]");
+    Environment.ExitCode = 1;
+}
+
+static bool TryParseSortKey(string value, out SortKey key)
+{
+    switch (value.ToLowerInvariant())
     {
-        ScanResult scanResult = scanner.Scan(path, scanOptions);
-        renderer.Render(handler.GroupByFolder(scanResult.Entries));
+        case "touch": key = SortKey.Touch; return true;
+        case "size": key = SortKey.Size; return true;
+        case "type": key = SortKey.Type; return true;
+        case "created": key = SortKey.Created; return true;
+        default: key = default; return false;
     }
 }
-else if (args.Contains("--verbose", StringComparer.OrdinalIgnoreCase))
+
+// ---- argument parsing (T3.6) ----
+for (int i = 0; i < args.Length; i++)
 {
-    var pathArguments = args
-    .Where(argument => !string.Equals(
-        argument, "--verbose", StringComparison.OrdinalIgnoreCase))
-    .ToArray();
+    var arg = args[i];
 
-    IEnumerable<string> paths = pathArguments.Length == 0
-        ? filePath
-        : pathArguments;
-
-    var scannedCount = 0;
-    var skippedCount = 0;
-
-    foreach (var path in paths)
+    switch (arg.ToLowerInvariant())
     {
-        ScanResult scanResult = scanner.Scan(path, scanOptions);
-        renderer.Render(handler.GroupByFolder(scanResult.Entries));
+        case "--verbose":
+            isVerbose = true;
+            break;
 
-        scannedCount += scanResult.Entries.Count;
-        skippedCount += scanResult.SkippedCount;
+        case "--desc":
+            isDesc = true;
+            break;
 
+        case "--sort":
+            if (i + 1 >= args.Length || !TryParseSortKey(args[i + 1], out var parsedKey))
+            {
+                Fail("--sort needs one of: touch, size, type, created.");
+                return;
+            }
+            sortKey = parsedKey;
+            i++; // skip the value we just consumed
+            break;
+
+        case "--top":
+            if (i + 1 >= args.Length
+                || !int.TryParse(args[i + 1], out var parsedTop)
+                || parsedTop <= 0)
+            {
+                Fail("--top needs a positive whole number.");
+                return;
+            }
+            top = parsedTop;
+            i++;
+            break;
+
+        default:
+            if (arg.StartsWith("--"))
+            {
+                Fail($"unknown option '{arg}'.");
+                return;
+            }
+            if (rootPath is not null)
+            {
+                Fail($"unexpected extra argument '{arg}'.");
+                return;
+            }
+            rootPath = arg; // first non-flag argument is the root path
+            break;
+    }
+}
+
+// ---- scan ----
+IEnumerable<string> roots = rootPath is null
+    ? KnownFolders.GetDefaultRoots()
+    : new[] { rootPath };
+
+var allEntries = new List<FileEntry>();
+var skippedCount = 0;
+
+foreach (var root in roots)
+{
+    ScanResult scanResult = scanner.Scan(root, scanOptions);
+    allEntries.AddRange(scanResult.Entries);
+    skippedCount += scanResult.SkippedCount;
+
+    if (isVerbose)
+    {
         foreach (var skippedFile in scanResult.SkippedFiles)
         {
             Console.WriteLine(
                 $"Skipped '{skippedFile.FilePath}': {skippedFile.SkippedReason}");
         }
     }
+}
 
-    Console.WriteLine(
-        $"Scanned {scannedCount} files, skipped {skippedCount} (see --verbose)");
-}
-else
-{
-    ScanResult scanResult = scanner.Scan(args[0], scanOptions);
-    renderer.Render(handler.GroupByFolder(scanResult.Entries));
-}
+// ---- sort -> top -> group -> render ----
+// No --sort means the Iteration 1 default: touch, newest first.
+var sortOptions = new SortOptions(
+    sortKey ?? SortKey.Touch,
+    sortKey is null || isDesc,
+    top);
+
+var sorted = FileSorter.Sort(allEntries, sortOptions);
+renderer.Render(handler.GroupByFolder(sorted));
+
+Console.WriteLine(
+    $"Scanned {allEntries.Count} files, skipped {skippedCount}" +
+    (isVerbose ? "" : " (see --verbose)"));
