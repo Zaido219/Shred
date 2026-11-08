@@ -51,16 +51,15 @@ Goal: choose how files are ordered and how many are shown, with `--sort touch|si
 - [x] **T3.5** Update `GroupByFolder` to keep the order given by `Sort` inside each folder instead of hardcoding `LastTouchUtc` descending. Order the folder groups by the position of each folder's best file in the global sorted list.
 - [x] **T3.6** Add argument parsing in Cli for `--sort <key>`, `--desc` and `--top <N>` next to `--verbose`. The root path is the first non-flag argument, so the T2.2 behavior still works. Reject an unknown key, a missing value, or an N that isn't a positive integer with a one-line usage message and a non-zero exit code.
 - [x] **T3.7** Update the renderer: print a header like `Sorted by size (desc), showing top 20 of 3,412 files`, and show size in human-readable units (KB/MB/GB).
-- [ ] **T3.8** Add xUnit tests for `Sort` with an in-memory `FileEntry` list: each key in both directions, a tie resolved by path, `Top` larger than the file count, an empty list, and `Top` applied before grouping.
-- [ ] **T3.9** Add tests for argument parsing: valid combinations, an unknown key, `--top 0` and `--top abc`.
-- [ ] **T3.10** Run it on your real folders with each sort key, compare a few results against Explorer, update the README (new flags and examples), tick the roadmap and commit.
+- [x] **T3.8** Add xUnit tests for `Sort` with an in-memory `FileEntry` list: each key in both directions, a tie resolved by path, `Top` larger than the file count, an empty list, and `Top` applied before grouping.
+- [x] **T3.9** Add tests for argument parsing: valid combinations, an unknown key, `--top 0` and `--top abc`.
+- [x] **T3.10** Run it on your real folders with each sort key, compare a few results against Explorer, update the README (new flags and examples), tick the roadmap and commit.
 
 **Done when:** `dotnet run --project src/Shred.Cli -- --sort size --desc --top 20` prints the 20 largest files across your known folders, grouped by folder, with a header showing what was applied, and bad flags give a clear message instead of a crash.
 
 
 ## Upcoming
 
-- **Iteration 4:** safe deletion to the Recycle Bin (confirmation and `--dry-run`)
 - **Iteration 5:** heuristic delete suggestions with reasons
 - **Iteration 6:** GUI shell (WPF or Avalonia) on top of the same Core
 - **Iteration 7:** download origin via Zone.Identifier

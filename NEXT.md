@@ -1,1 +1,1 @@
-- **Iteration 3:** sorting options (`--sort touch|size|type|created`, `--desc`, `--top N`)
+- **Iteration 4:** safe deletion to the Recycle Bin (confirmation and `--dry-run`)
