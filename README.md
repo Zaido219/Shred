@@ -6,6 +6,18 @@ Shred is a Windows desktop utility that helps you find and clear out file clutte
 
 **Status:** early development (Iteration 1). The console app lists files grouped by folder, sorted by date. Deletion, suggestions and the GUI are not built yet. See [ROADMAP.md](ROADMAP.md) for the plan.
 
+## Behavior
+Command	Order
+shred	touch, newest first
+shred --sort touch --desc	touch, oldest first
+shred --sort size	size, largest first
+shred --sort size --desc	size, smallest first
+shred --sort created	created, newest first
+shred --sort created --desc	created, oldest first
+shred --sort type	type, A→Z
+shred --sort type --desc	type, Z→A
+--top N	keep only the first N per folder (after sorting)
+
 ## Project structure
 
 | Project | Purpose |
