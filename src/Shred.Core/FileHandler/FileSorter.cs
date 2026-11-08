@@ -1,4 +1,6 @@
+using System;
 using Shred.Core.Models;
+using System.Linq;
 
 namespace Shred.Core.FileHandler;
 
@@ -25,7 +27,7 @@ public static class FileSorter
         // this is the final stable order
         var sorted = ordered.ThenBy(entry => entry.Path, StringComparer.Ordinal);
         // Top is applied after sorting, before grouping
-        return options.Top is int top ? sorted.take(top) : sorted;
+        return options.Top is int top ? sorted.Take(top) : sorted;
     }
 
     private static IOrderedEnumerable<FileEntry> OrderBy<TKey>(

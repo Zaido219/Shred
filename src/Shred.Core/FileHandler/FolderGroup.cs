@@ -1,3 +1,8 @@
+namespace Shred.Core.FileHandler;
+
+using Shred.Core.Models;
+using System.Collections;
+
 public sealed class FolderGroup : IGrouping<string, FileEntry>
 {
     public string Key { get; }

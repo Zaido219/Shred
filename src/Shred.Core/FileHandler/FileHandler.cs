@@ -5,7 +5,7 @@ namespace Shred.Core.FileHandler;
 
 public class FileHandler() : IFileHandler
 {
-    public static IEnumerable<IGrouping<string, FileEntry>> GroupByFolder(
+    public IEnumerable<IGrouping<string, FileEntry>> GroupByFolder(
     IEnumerable<FileEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
