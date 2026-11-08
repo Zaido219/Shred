@@ -22,10 +22,10 @@ public static class FileSorter
             _ => throw new ArgumentOutOfRangeException(
                 nameof(options), options.Key, "Unsupported sort key.")
         };
-
-        // Final tie-breaker on the full path. Paths are unique, so this gives a
-        // total order: the same input always produces the same output between runs.
-        return ordered.ThenBy(entry => entry.Path, StringComparer.Ordinal);
+        // this is the final stable order
+        var sorted = ordered.ThenBy(entry => entry.Path, StringComparer.Ordinal);
+        // Top is applied after sorting, before grouping
+        return options.Top is int top ? sorted.take(top) : sorted;
     }
 
     private static IOrderedEnumerable<FileEntry> OrderBy<TKey>(
