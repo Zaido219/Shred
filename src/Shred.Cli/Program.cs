@@ -1,4 +1,5 @@
-﻿using Shred.Cli.Renderer;
+﻿using Shred.Cli;
+using Shred.Cli.Renderer;
 using Shred.Core.FileHandler;
 using Shred.Core.Models;
 using Shred.Core.Scanner;
@@ -9,12 +10,6 @@ var handler = new FileHandlerService();
 var renderer = new ConsoleRenderer();
 var scanOptions = new ScanOptions();
 
-string? rootPath = null;
-bool isVerbose = false;
-bool isDesc = false;
-SortKey? sortKey = null;
-int? top = null;
-
 void Fail(string message)
 {
     Console.WriteLine(
@@ -22,70 +17,18 @@ void Fail(string message)
     Environment.ExitCode = 1;
 }
 
-static bool TryParseSortKey(string value, out SortKey key)
-{
-    switch (value.ToLowerInvariant())
-    {
-        case "touch": key = SortKey.Touch; return true;
-        case "size": key = SortKey.Size; return true;
-        case "type": key = SortKey.Type; return true;
-        case "created": key = SortKey.Created; return true;
-        default: key = default; return false;
-    }
-}
-
 // ---- argument parsing (T3.6) ----
-for (int i = 0; i < args.Length; i++)
+if (!CommandLineParser.TryParse(args, out var parsedArguments, out var parseError))
 {
-    var arg = args[i];
-
-    switch (arg.ToLowerInvariant())
-    {
-        case "--verbose":
-            isVerbose = true;
-            break;
-
-        case "--desc":
-            isDesc = true;
-            break;
-
-        case "--sort":
-            if (i + 1 >= args.Length || !TryParseSortKey(args[i + 1], out var parsedKey))
-            {
-                Fail("--sort needs one of: touch, size, type, created.");
-                return;
-            }
-            sortKey = parsedKey;
-            i++; // skip the value we just consumed
-            break;
-
-        case "--top":
-            if (i + 1 >= args.Length
-                || !int.TryParse(args[i + 1], out var parsedTop)
-                || parsedTop <= 0)
-            {
-                Fail("--top needs a positive whole number.");
-                return;
-            }
-            top = parsedTop;
-            i++;
-            break;
-
-        default:
-            if (arg.StartsWith("--"))
-            {
-                Fail($"unknown option '{arg}'.");
-                return;
-            }
-            if (rootPath is not null)
-            {
-                Fail($"unexpected extra argument '{arg}'.");
-                return;
-            }
-            rootPath = arg; // first non-flag argument is the root path
-            break;
-    }
+    Fail(parseError!);
+    return;
 }
+
+var rootPath = parsedArguments!.RootPath;
+var isVerbose = parsedArguments.IsVerbose;
+var isDesc = parsedArguments.IsDescending;
+var sortKey = parsedArguments.SortKey;
+var top = parsedArguments.Top;
 
 // ---- scan ----
 IEnumerable<string> roots = rootPath is null

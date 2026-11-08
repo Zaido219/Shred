@@ -1,0 +1,65 @@
+using Shred.Cli;
+using Shred.Core.Models;
+
+namespace Shred.Core.Tests;
+
+public class CommandLineParserTests
+{
+    [Fact]
+    public void TryParse_ValidOptionCombination_ReturnsParsedOptions()
+    {
+        var result = CommandLineParser.TryParse(
+            [@"C:\files", "--sort", "size", "--desc", "--top", "20", "--verbose"],
+            out var options,
+            out var error);
+
+        Assert.True(result);
+        Assert.Null(error);
+        Assert.Equal(
+            new CommandLineOptions(@"C:\files", true, true, SortKey.Size, 20),
+            options);
+    }
+
+    [Fact]
+    public void TryParse_ValidOptionsInDifferentOrder_ReturnsParsedOptions()
+    {
+        var result = CommandLineParser.TryParse(
+            ["--verbose", "--top", "3", @"C:\files", "--sort", "created"],
+            out var options,
+            out var error);
+
+        Assert.True(result);
+        Assert.Null(error);
+        Assert.Equal(
+            new CommandLineOptions(@"C:\files", true, false, SortKey.Created, 3),
+            options);
+    }
+
+    [Fact]
+    public void TryParse_UnknownSortKey_ReturnsError()
+    {
+        var result = CommandLineParser.TryParse(
+            ["--sort", "unknown"],
+            out var options,
+            out var error);
+
+        Assert.False(result);
+        Assert.Null(options);
+        Assert.Equal("--sort needs one of: touch, size, type, created.", error);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("abc")]
+    public void TryParse_InvalidTopValue_ReturnsError(string value)
+    {
+        var result = CommandLineParser.TryParse(
+            ["--top", value],
+            out var options,
+            out var error);
+
+        Assert.False(result);
+        Assert.Null(options);
+        Assert.Equal("--top needs a positive whole number.", error);
+    }
+}
