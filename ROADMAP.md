@@ -40,9 +40,26 @@ Goal: scan only the places where you keep your own files, skip system clutter, a
 
 **Done when:** `dotnet run --project src/Shred.Cli` with no arguments lists files from all your known folders, with no hidden or system files, no `.git` or `node_modules` noise, and a summary line instead of a crash when something is inaccessible.
 
+## Iteration 3: Sorting options
+
+Goal: choose how files are ordered and how many are shown, with `--sort touch|size|type|created`, `--desc` and `--top N`.
+
+- [x] **T3.1** Decide the defaults and write them in the README: with no flags, keep Iteration 1 behavior (`touch`, newest first); with an explicit `--sort`, sort ascending unless `--desc` is passed.
+- [ ] **T3.2** In Core, add `enum SortKey { Touch, Size, Type, Created }` and `record SortOptions(SortKey Key, bool Descending, int? Top)`. Make sure `FileEntry` has `SizeBytes`, `Extension` and `CreatedUtc`; add any that T1.1 left out.
+- [ ] **T3.3** Write a pure function `Sort(IEnumerable<FileEntry>, SortOptions)` with one key selector per `SortKey`. `type` sorts by extension (case-insensitive) then name, `--desc` flips the direction, and a final tie-breaker on full path keeps the output stable between runs.
+- [ ] **T3.4** Apply `Top` after sorting and before grouping, so `--sort size --desc --top 20` means the 20 largest files overall. Then group the survivors by folder.
+- [ ] **T3.5** Update `GroupByFolder` to keep the order given by `Sort` inside each folder instead of hardcoding `LastTouchUtc` descending. Order the folder groups by the position of each folder's best file in the global sorted list.
+- [ ] **T3.6** Add argument parsing in Cli for `--sort <key>`, `--desc` and `--top <N>` next to `--verbose`. The root path is the first non-flag argument, so the T2.2 behavior still works. Reject an unknown key, a missing value, or an N that isn't a positive integer with a one-line usage message and a non-zero exit code.
+- [ ] **T3.7** Update the renderer: print a header like `Sorted by size (desc), showing top 20 of 3,412 files`, and show size in human-readable units (KB/MB/GB).
+- [ ] **T3.8** Add xUnit tests for `Sort` with an in-memory `FileEntry` list: each key in both directions, a tie resolved by path, `Top` larger than the file count, an empty list, and `Top` applied before grouping.
+- [ ] **T3.9** Add tests for argument parsing: valid combinations, an unknown key, `--top 0` and `--top abc`.
+- [ ] **T3.10** Run it on your real folders with each sort key, compare a few results against Explorer, update the README (new flags and examples), tick the roadmap and commit.
+
+**Done when:** `dotnet run --project src/Shred.Cli -- --sort size --desc --top 20` prints the 20 largest files across your known folders, grouped by folder, with a header showing what was applied, and bad flags give a clear message instead of a crash.
+
+
 ## Upcoming
 
-- **Iteration 3:** sorting options (`--sort touch|size|type|created`, `--desc`, `--top N`)
 - **Iteration 4:** safe deletion to the Recycle Bin (confirmation and `--dry-run`)
 - **Iteration 5:** heuristic delete suggestions with reasons
 - **Iteration 6:** GUI shell (WPF or Avalonia) on top of the same Core
