@@ -1,7 +1,7 @@
 namespace Shred.Core.DeletionHandler;
 using Shred.Core.Models;
 
-interface IDeletionHandler
+public interface IDeletionService
 {
-    void SoftDelete(FileEntry fileEntry);
+    RecycleBinMoveResult SoftDelete(FileEntry fileEntry);
 }
