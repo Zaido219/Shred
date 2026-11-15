@@ -1,8 +1,9 @@
 namespace Shred.Core.DeletionHandler;
+using Shred.Core.Models;
 
 class DeletionService() : IDeletionHandler
 {
-    public void SoftDelete(string filePath)
+    public void SoftDelete(FileEntry fileEntry)
     {
         
     }
