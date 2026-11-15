@@ -62,10 +62,14 @@ var sortOptions = new SortOptions(
     top);
 
 var sorted = FileSorter.Sort(allEntries, sortOptions);
-renderer.Render(handler.GroupByFolder(sorted), sortOptions, allEntries.Count);
+
+var grouped = handler.GroupByFolder(sorted).ToList();
+var displayedFiles = grouped.SelectMany(folder =>  folder).ToList();
+
+renderer.Render(grouped, sortOptions, allEntries.Count);
 // get user choice
-int user_choice = renderer.ReadUserChoice(sorted.Count());
-Console.WriteLine(user_choice);
+FileEntry? selectedFile =  renderer.ReadUserChoice(displayedFiles);
+Console.WriteLine(selectedFile);
 
 Console.WriteLine(
     $"Scanned {allEntries.Count} files, skipped {skippedCount}" +

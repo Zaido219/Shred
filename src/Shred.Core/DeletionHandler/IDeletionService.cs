@@ -2,5 +2,5 @@ namespace Shred.Core.DeletionHandler;
 
 interface IDeletionHandler
 {
-    void SoftDelete();
+    void SoftDelete(string filePath);
 }

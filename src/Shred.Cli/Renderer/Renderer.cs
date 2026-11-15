@@ -35,25 +35,22 @@ public sealed class ConsoleRenderer : IConsoleRenderer
         return $"{sizeBytes / (1024.0 * 1024 * 1024):F2} GB";
     }
 
-    public int ReadUserChoice(int totalScannedFiles)
+    public FileEntry? ReadUserChoice(IReadOnlyList<FileEntry> files)
     {
+        int fileCount = files.Count;
         Console.WriteLine("Choose file by number");
         while (true)
         {
-            string selected_choice = Console.ReadLine() ?? string.Empty;
+            string userChoice = Console.ReadLine() ?? string.Empty;
 
-            if (int.TryParse(selected_choice, out int c))
+            if (int.TryParse(userChoice, out int result))
             {
-                // selected num must not be greater than the number of files
-                if (c <=  totalScannedFiles && c > 0)
-                {
-                    return c;
-                }
-                Console.WriteLine("Selected number out of range");
+                // selected file is at selected number - 1
+                return files[result - 1];
             }
             else
             {
-                return 0;
+                Console.WriteLine("Out of range");
             }
         }
     }
