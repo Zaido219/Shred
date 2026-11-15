@@ -58,6 +58,23 @@ Goal: choose how files are ordered and how many are shown, with `--sort touch|si
 **Done when:** `dotnet run --project src/Shred.Cli -- --sort size --desc --top 20` prints the 20 largest files across your known folders, grouped by folder, with a header showing what was applied, and bad flags give a clear message instead of a crash.
 
 
+## Iteration 4: Safe deletion
+
+Goal: let users select scanned files, review the selection, and send confirmed files to the Recycle Bin—with `--dry-run` available to preview the operation.
+
+- [x] **T4.1** Define the deletion flow: select files from the current scan results using a numbered list; handle empty selections, invalid numbers and cancellation without deleting anything.
+- [ ] **T4.2** In Core, add a deletion service and result type that report which files were sent to the Recycle Bin and which failed. Keep prompts and rendering in Cli.
+- [ ] **T4.3** Implement sending files to the Windows Recycle Bin. Never fall back to permanent deletion; report failures such as a file disappearing or becoming inaccessible.
+- [ ] **T4.4** Add CLI options for deletion mode and `--dry-run`. Reject invalid or incompatible options with a one-line usage message and a non-zero exit code.
+- [ ] **T4.5** Before deleting, display the selected files and ask for confirmation. Delete only after explicit confirmation; cancellation must leave all files untouched.
+- [ ] **T4.6** Make `--dry-run` list what would be sent to the Recycle Bin without prompting for final confirmation or invoking the deletion service.
+- [ ] **T4.7** Add tests with a fake deletion service: verify only selected files are passed for deletion, cancellation does nothing, dry-run never calls the service, and one file's failure does not stop the rest.
+- [ ] **T4.8** Add CLI tests for the new options, invalid selections, confirmation and cancellation.
+- [ ] **T4.9** Update the README with the deletion workflow and examples. Test with disposable files in a temporary folder: verify they appear in the Recycle Bin and can be restored, and verify dry-run leaves them untouched.
+
+**Done when:** users can select files from the scan results, review and confirm the selection, and send those files to the Recycle Bin. Without confirmation—or with `--dry-run`—no files are changed.
+
+
 ## Upcoming
 
 - **Iteration 5:** heuristic delete suggestions with reasons
