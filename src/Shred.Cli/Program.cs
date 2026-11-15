@@ -4,11 +4,13 @@ using Shred.Core.FileHandler;
 using Shred.Core.Models;
 using Shred.Core.Scanner;
 using FileHandlerService = Shred.Core.FileHandler.FileHandler;
+using Shred.Core.DeletionHandler;
 
 var scanner = new FileScanner();
 var handler = new FileHandlerService();
 var renderer = new ConsoleRenderer();
 var scanOptions = new ScanOptions();
+var deleteHandler = new DeletionService();
 
 void Fail(string message)
 {
@@ -69,7 +71,8 @@ var displayedFiles = grouped.SelectMany(folder =>  folder).ToList();
 renderer.Render(grouped, sortOptions, allEntries.Count);
 // get user choice
 FileEntry? selectedFile =  renderer.ReadUserChoice(displayedFiles);
-Console.WriteLine(selectedFile);
+Console.WriteLine($"Moving file to recycle bin {selectedFile}");
+deleteHandler.SoftDelete(selectedFile);
 
 Console.WriteLine(
     $"Scanned {allEntries.Count} files, skipped {skippedCount}" +
