@@ -63,8 +63,8 @@ Goal: choose how files are ordered and how many are shown, with `--sort touch|si
 Goal: let users select scanned files, review the selection, and send confirmed files to the Recycle Bin—with `--dry-run` available to preview the operation.
 
 - [x] **T4.1** Define the deletion flow: select files from the current scan results using a numbered list; handle empty selections, invalid numbers and cancellation without deleting anything.
-- [ ] **T4.2** In Core, add a deletion service and result type that report which files were sent to the Recycle Bin and which failed. Keep prompts and rendering in Cli.
-- [ ] **T4.3** Implement sending files to the Windows Recycle Bin. Never fall back to permanent deletion; report failures such as a file disappearing or becoming inaccessible.
+- [x] **T4.2** In Core, add a deletion service and result type that report which files were sent to the Recycle Bin and which failed. Keep prompts and rendering in Cli.
+- [x] **T4.3** Implement sending files to the Windows Recycle Bin. Never fall back to permanent deletion; report failures such as a file disappearing or becoming inaccessible.
 - [ ] **T4.4** Add CLI options for deletion mode and `--dry-run`. Reject invalid or incompatible options with a one-line usage message and a non-zero exit code.
 - [ ] **T4.5** Before deleting, display the selected files and ask for confirmation. Delete only after explicit confirmation; cancellation must leave all files untouched.
 - [ ] **T4.6** Make `--dry-run` list what would be sent to the Recycle Bin without prompting for final confirmation or invoking the deletion service.
