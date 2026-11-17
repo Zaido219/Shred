@@ -79,5 +79,5 @@ Goal: let users select scanned files, review the selection, and send confirmed f
 
 - **Iteration 5:** heuristic delete suggestions with reasons
 - **Iteration 6:** GUI shell (WPF or Avalonia) on top of the same Core
-- **Iteration 7:** download origin via Zone.Identifier
-- **Iteration 8:** Build to the world phase
+- **Iteration 7:** Build to the world phase
+- **Iteration 8:** download origin via Zone.Identifier

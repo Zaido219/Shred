@@ -7,7 +7,9 @@ public sealed record CommandLineOptions(
     bool IsVerbose,
     bool IsDescending,
     SortKey? SortKey,
-    int? Top);
+    int? Top,
+    bool IsDryRun
+    );
 
 public static class CommandLineParser
 {
@@ -23,6 +25,7 @@ public static class CommandLineParser
         bool isDescending = false;
         SortKey? sortKey = null;
         int? top = null;
+        bool isDryRun = false;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -61,6 +64,10 @@ public static class CommandLineParser
                     top = parsedTop;
                     i++;
                     break;
+                
+                case "--dry-run":
+                    isDryRun = true;
+                    break;
 
                 default:
                     if (arg.StartsWith("--"))
@@ -80,7 +87,7 @@ public static class CommandLineParser
             }
         }
 
-        options = new CommandLineOptions(rootPath, isVerbose, isDescending, sortKey, top);
+        options = new CommandLineOptions(rootPath, isVerbose, isDescending, sortKey, top, isDryRun);
         error = null;
         return true;
     }

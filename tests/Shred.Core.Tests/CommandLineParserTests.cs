@@ -9,14 +9,14 @@ public class CommandLineParserTests
     public void TryParse_ValidOptionCombination_ReturnsParsedOptions()
     {
         var result = CommandLineParser.TryParse(
-            [@"C:\files", "--sort", "size", "--desc", "--top", "20", "--verbose"],
+            [@"C:\files", "--sort", "size", "--desc", "--top", "20", "--verbose", "--dry-run"],
             out var options,
             out var error);
 
         Assert.True(result);
         Assert.Null(error);
         Assert.Equal(
-            new CommandLineOptions(@"C:\files", true, true, SortKey.Size, 20),
+            new CommandLineOptions(@"C:\files", true, true, SortKey.Size, 20, true),
             options);
     }
 
@@ -31,7 +31,7 @@ public class CommandLineParserTests
         Assert.True(result);
         Assert.Null(error);
         Assert.Equal(
-            new CommandLineOptions(@"C:\files", true, false, SortKey.Created, 3),
+            new CommandLineOptions(@"C:\files", true, false, SortKey.Created, 3, false),
             options);
     }
 
