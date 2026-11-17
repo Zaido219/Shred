@@ -50,6 +50,21 @@ public class CommandLineParserTests
             options);
     }
 
+    [Theory]
+    [InlineData("--delete", "--dry-run")]
+    [InlineData("--dry-run", "--delete")]
+    public void TryParse_DeleteAndDryRunOptions_ReturnsError(string firstOption, string secondOption)
+    {
+        var result = CommandLineParser.TryParse(
+            [firstOption, secondOption],
+            out var options,
+            out var error);
+
+        Assert.False(result);
+        Assert.Null(options);
+        Assert.Equal("--delete and --dry-run cannot be used together", error);
+    }
+
     [Fact]
     public void TryParse_UnknownSortKey_ReturnsError()
     {

@@ -92,6 +92,14 @@ public static class CommandLineParser
                     break;
             }
         }
+        // dont accept both isDryRun and isDelete, they are incompatible
+        if(isDryRun && isDelete)
+        {
+            options = null;
+            error = "--delete and --dry-run cannot be used together";
+
+            return false;
+        }
 
         options = new CommandLineOptions(rootPath, isVerbose, isDescending, sortKey, top, isDryRun, isDelete);
         error = null;
