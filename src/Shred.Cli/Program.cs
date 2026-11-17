@@ -115,7 +115,7 @@ if (isDelete)
 
         if(moveResult.Status == RecycleBinMoveStatus.MovedToRecycleBin)
         {
-            Console.WriteLine($"[{moveResult.MovedAtUtc}] Moved {selectedFile} from {moveResult.OriginalPath} to RecycleBin.");
+            Console.WriteLine($"[{moveResult.MovedAtUtc}] Moved {selectedFile.Name} from {moveResult.OriginalPath} to RecycleBin.");
         }
         else if(moveResult.Status == RecycleBinMoveStatus.Failed)
         {

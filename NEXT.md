@@ -1,1 +1,1 @@
-- **Iteration 4:** safe deletion to the Recycle Bin (confirmation and `--dry-run`)
+- **Iteration 5:** heuristic delete suggestions with reasons
