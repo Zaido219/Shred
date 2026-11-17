@@ -67,7 +67,7 @@ Goal: let users select scanned files, review the selection, and send confirmed f
 - [x] **T4.3** Implement sending files to the Windows Recycle Bin. Never fall back to permanent deletion; report failures such as a file disappearing or becoming inaccessible.
 - [ ] **T4.4** Add CLI options for deletion mode and `--dry-run`. Reject invalid or incompatible options with a one-line usage message and a non-zero exit code.
 - [ ] **T4.5** Before deleting, display the selected files and ask for confirmation. Delete only after explicit confirmation; cancellation must leave all files untouched.
-- [ ] **T4.6** Make `--dry-run` list what would be sent to the Recycle Bin without prompting for final confirmation or invoking the deletion service.
+- [ ] **T4.6** Make --dry-run list the selected files and require explicit confirmation before reporting a mock deletion. Never invoke the deletion service or modify files.
 - [ ] **T4.7** Add tests with a fake deletion service: verify only selected files are passed for deletion, cancellation does nothing, dry-run never calls the service, and one file's failure does not stop the rest.
 - [ ] **T4.8** Add CLI tests for the new options, invalid selections, confirmation and cancellation.
 - [ ] **T4.9** Update the README with the deletion workflow and examples. Test with disposable files in a temporary folder: verify they appear in the Recycle Bin and can be restored, and verify dry-run leaves them untouched.

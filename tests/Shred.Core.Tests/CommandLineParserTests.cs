@@ -16,7 +16,7 @@ public class CommandLineParserTests
         Assert.True(result);
         Assert.Null(error);
         Assert.Equal(
-            new CommandLineOptions(@"C:\files", true, true, SortKey.Size, 20, true),
+            new CommandLineOptions(@"C:\files", true, true, SortKey.Size, 20, true, false),
             options);
     }
 
@@ -31,7 +31,22 @@ public class CommandLineParserTests
         Assert.True(result);
         Assert.Null(error);
         Assert.Equal(
-            new CommandLineOptions(@"C:\files", true, false, SortKey.Created, 3, false),
+            new CommandLineOptions(@"C:\files", true, false, SortKey.Created, 3, false, false),
+            options);
+    }
+
+    [Fact]
+    public void TryParse_DeleteOption_SetsDeleteFlag()
+    {
+        var result = CommandLineParser.TryParse(
+            [@"C:\files", "--delete"],
+            out var options,
+            out var error);
+
+        Assert.True(result);
+        Assert.Null(error);
+        Assert.Equal(
+            new CommandLineOptions(@"C:\files", false, false, null, null, false, true),
             options);
     }
 
