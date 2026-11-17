@@ -15,7 +15,7 @@ var deleteHandler = new DeletionService();
 void Fail(string message)
 {
     Console.WriteLine(
-        $"Error: {message} Usage: shred [path] [--sort touch|size|type|created] [--desc] [--top N] [--verbose]");
+        $"Error: {message} Usage: shred [path] [--sort touch|size|type|created] [--desc] [--top N] [--verbose] [--dry-run] [--delete]");
     Environment.ExitCode = 1;
 }
 
@@ -31,6 +31,8 @@ var isVerbose = parsedArguments.IsVerbose;
 var isDesc = parsedArguments.IsDescending;
 var sortKey = parsedArguments.SortKey;
 var top = parsedArguments.Top;
+var isDryRun = parsedArguments.IsDryRun;
+var isDelete = parsedArguments.IsDelete;
 
 // ---- scan ----
 IEnumerable<string> roots = rootPath is null
@@ -66,13 +68,66 @@ var sortOptions = new SortOptions(
 var sorted = FileSorter.Sort(allEntries, sortOptions);
 
 var grouped = handler.GroupByFolder(sorted).ToList();
-var displayedFiles = grouped.SelectMany(folder =>  folder).ToList();
+var displayedFiles = grouped.SelectMany(folder => folder).ToList();
 
 renderer.Render(grouped, sortOptions, allEntries.Count);
-// get user choice
-FileEntry? selectedFile =  renderer.ReadUserChoice(displayedFiles);
-Console.WriteLine($"Moving file to recycle bin {selectedFile}");
-deleteHandler.SoftDelete(selectedFile);
+// check flags
+// if isDryRun is true mocked a deletion only
+if (isDryRun)
+{
+    bool confirmation = false;
+    // get user choice
+    FileEntry? selectedFile = renderer.ReadUserChoice(displayedFiles);
+    string question = $"Do you really want to move this file to recycle bin {selectedFile}";
+    confirmation = ConsoleRenderer.AskYesNo(question);
+
+    if (confirmation)
+    {
+        Console.WriteLine($"[DRY RUN] Moving file to recycle bin {selectedFile}.");
+    }
+    else
+    {
+        Console.WriteLine("[DRY RUN] Cancelled no changes to file/s");
+        return;
+    }
+}
+// if isDelete is true moved selected file to recycle bin
+if (isDelete)
+{
+    bool confirmation = false;
+    // get user choice
+    FileEntry? selectedFile = renderer.ReadUserChoice(displayedFiles);
+    // user confirmation
+    string question = $"Do you really want to move this file to recycle bin {selectedFile}";
+    confirmation = ConsoleRenderer.AskYesNo(question);
+    // todo: nested if
+    if (confirmation)
+    {
+        RecycleBinMoveResult moveResult = new RecycleBinMoveResult();
+
+        Console.WriteLine($"Moving file to recycle bin {selectedFile}.");
+        if(selectedFile is null)
+        {
+            Console.WriteLine("Selected file can't be null");
+            return;
+        }
+        moveResult = deleteHandler.SoftDelete(selectedFile);
+
+        if(moveResult.Status == RecycleBinMoveStatus.MovedToRecycleBin)
+        {
+            Console.WriteLine($"[{moveResult.MovedAtUtc}] Moved {selectedFile} from {moveResult.OriginalPath} to RecycleBin.");
+        }
+        else if(moveResult.Status == RecycleBinMoveStatus.Failed)
+        {
+            Console.WriteLine($"[{moveResult.MovedAtUtc}] Cannot moved {selectedFile} from {moveResult.OriginalPath} to RecycleBin. Status {moveResult.FailureReason}");
+        }
+    }
+    else
+    {
+        Console.WriteLine("Cancelled no changes to file/s");
+        return;
+    }
+}
 
 Console.WriteLine(
     $"Scanned {allEntries.Count} files, skipped {skippedCount}" +

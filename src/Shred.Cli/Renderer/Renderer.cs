@@ -37,6 +37,8 @@ public sealed class ConsoleRenderer : IConsoleRenderer
 
     public FileEntry? ReadUserChoice(IReadOnlyList<FileEntry> files)
     {
+        // todo: handle empty list
+        // todo: handle out-of-range selection
         int fileCount = files.Count;
         Console.WriteLine("Choose file by number");
         while (true)
@@ -51,6 +53,30 @@ public sealed class ConsoleRenderer : IConsoleRenderer
             else
             {
                 Console.WriteLine("Out of range");
+            }
+        }
+    }
+
+    public static bool AskYesNo(string question)
+    {
+        while (true)
+        {
+            Console.WriteLine($"{question} (y/n): ");
+            string? input = Console.ReadLine()?.Trim().ToLower();
+
+            switch (input)
+            {
+                case "y":
+                case "yes":
+                case "true":
+                    return true;
+                case "n":
+                case "no":
+                case "false":
+                    return false;
+                default:
+                    Console.WriteLine("Please enter y or n");
+                    break;
             }
         }
     }
