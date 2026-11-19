@@ -6,6 +6,29 @@ Shred is a Windows desktop utility that helps you find and clear out file clutte
 
 **Status:** early development (Iteration 1). The console app lists files grouped by folder, sorted by date. Deletion, suggestions and the GUI are not built yet. See [ROADMAP.md](ROADMAP.md) for the plan.
 
+
+## Planned suggestion heuristics
+| Rule | When it matches | Starting weight |
+|---|---|---|
+| Stale | Last touched at least 180 days ago | 1 |
+| Large | Larger than 1 GiB | 1 |
+| Installer leftover | Installer/disk-image type, such as `.exe`, `.msi` or `.iso` | 2 |
+| Temp or partial | Temporary/download-in-progress type, such as `.tmp`, `.crdownload` or `.part` | 3 |
+| Zero-byte | File size is zero | 2 |
+| Copy-named | Name resembles `file (1).pdf` or `file - Copy.pdf` | 2 |
+| Exact duplicate | Content matches another file exactly | 3 |
+
+### Score to Confidence Map
+| Confidence | Total score |
+|---|---:|
+| Low | 1–2 |
+| Medium | 3–4 |
+| High | 5 or more |
+
+### File Grouping
+1 Established Files: Files older than 30 days
+2 Recent Files: Files not older than 30 days
+
 ## Behavior
 Command	Order
 shred	touch, newest first

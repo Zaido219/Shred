@@ -74,10 +74,50 @@ Goal: let users select scanned files, review the selection, and send confirmed f
 
 **Done when:** users can select files from the scan results, review and confirm the selection, and send those files to the Recycle Bin. Without confirmation—or with `--dry-run`—no files are changed.
 
+## Iteration 5: Delete suggestions
+
+Goal: Shred proposes files that are probably safe to remove and says why for each one. Suggestions only feed the existing deletion flow, so nothing is deleted without the Iteration 4 review and confirmation.
+
+- **Step 1: Define the rules**
+  - [x] **T5.1** Write the rules in the README before coding: each rule, its weight and default threshold, and how a total score maps to `Low`/`Medium`/`High` confidence. Define the two tiers: **Established** (older than 30 days) and **Recent** (added within 30 days, measured with `CreatedUtc`, since downloads often keep an old modified date). Safety principles: suggest only, every suggestion has at least one human-readable reason, and nothing is deleted without review and confirmation. First rules: stale, large, installer leftover, temp or partial, zero-byte, copy-named, exact duplicate.
+  - [ ] **T5.2** In Core, add the types: `Reason` (rule id, text, weight), `Confidence`, `Tier`, `Suggestion` (the `FileEntry`, its reasons, total score, confidence, tier) and `SuggestionOptions` (stale days, large-file size, recent window days, minimum confidence). Pass "now" in through `TimeProvider` so tests can use a fixed clock.
+
+- **Step 2: Scan with the existing scanner**
+  - [ ] **T5.3** Reuse the existing scanner as the single source of files. Define `IDeletionRule` (a file in, zero or one `Reason` out) and keep the full rule list in one place so it's easy to extend.
+
+- **Step 3: Split files by age**
+  - [ ] **T5.4** Split the scan results into Established and Recent using the recent window. Each tier gets its own rule set: Established files get every rule, and Recent files get only the one-time-use rules (installer, temp, zero-byte, copy-named, duplicate). Age and size rules never apply to Recent files.
+
+- **Step 4: Filter each tier by heuristics**
+  - [ ] **T5.5** Implement the age and size rules: `StaleRule` (not touched in 180+ days) and `LargeFileRule` (over 1 GiB).
+  - [ ] **T5.6** Implement the name and extension rules: `InstallerRule`, `TempFileRule`, `ZeroByteRule` and `CopyNameRule`, with the patterns for each kept in one list.
+  - [ ] **T5.7** Implement `DuplicateRule` as a set-level rule. Group by size first and hash only groups of 2+ files. Keep one file per group (the oldest) and suggest the rest, with a reason that names the file being kept. A hash failure skips that file, never the scan.
+  - [ ] **T5.8** Write `SuggestionEngine.Suggest(entries, options)`: apply each tier's rules, drop files with no reasons, add up the weights, map the score to a confidence and filter by the minimum confidence.
+
+- **Step 5: Order and present, Established first**
+  - [ ] **T5.9** Order the result with Established first, then Recent, highest score first within each tier, and path as the final tie-breaker so output is stable.
+  - [ ] **T5.10** Add the CLI options `--suggest` and `--min-confidence low|medium|high` (default `medium`). Decide how they combine with `--sort` and `--top`, and reject invalid or incompatible values with a one-line usage message and a non-zero exit code.
+  - [ ] **T5.11** Update the renderer to show Established and Recent as two labelled sections. Each suggestion prints its number, confidence, size and name with its reasons indented underneath. Print a header such as `12 suggestions (9 established, 3 recent), ~1.8 GB reclaimable`, and a clear message when there are none.
+
+- **Step 6: Act on the listed files**
+  - [ ] **T5.12** Connect the suggestion list to the T4 deletion flow. The user selects from it using the existing review, explicit confirmation, `--dry-run` and Recycle Bin behavior. No new deletion path.
+
+- **Step 7: Verify**
+  - [ ] **T5.13** Add xUnit tests with a fixed clock:
+    - Each rule: a match, a near-miss on each side of every threshold, and a non-match.
+    - Engine: weights add up, Recent files skip age and size rules, no-reason files are excluded, Recent always sorts after Established, and output order is stable.
+    - Duplicates (temp directory): exactly one file is kept, and a same-size but different-content pair is not flagged.
+  - [ ] **T5.14** Add CLI tests: `--suggest` at each confidence level, invalid `--min-confidence`, incompatible flag combinations, and a suggestion selected, confirmed, cancelled and run under `--dry-run` with the fake deletion service.
+  - [ ] **T5.15** Run it on your real folders and review every suggestion for false positives, especially copy-named and duplicate files in the Recent tier. Tune the thresholds and weights, and note any rule that is too noisy or too timid in `NEXT.md`.
+
+- **Step 8: Update the README**
+  - [ ] **T5.16** Bring the README up to date with the current state of the whole system, as it is outdated after Iterations 2 to 5. Cover what Shred is, how to build, run and test it, the default scan folders, hidden/system, reparse-point and ignore-list behavior, all CLI flags (`--sort`, `--desc`, `--top`, `--verbose`, deletion mode, `--dry-run`, `--suggest`, `--min-confidence`) with examples, the rules table with default thresholds, the safety guarantees (Recycle Bin only, explicit confirmation, no auto-delete), the project structure (Core, Cli, Core.Tests) and known limitations. Tick the roadmap and commit.
+
+**Done when:** `dotnet run --project src/Shred.Cli -- --suggest` lists files that are probably safe to remove, each with its confidence and plain-language reasons. Established files come first, and recently added one-time-use files appear in their own section at the end. You can select from that list and send files to the Recycle Bin through the same confirm and `--dry-run` flow, and the README matches how the program actually behaves.
+
 
 ## Upcoming
 
-- **Iteration 5:** heuristic delete suggestions with reasons
 - **Iteration 6:** GUI shell (WPF or Avalonia) on top of the same Core
 - **Iteration 7:** Build to the world phase
 - **Iteration 8:** download origin via Zone.Identifier

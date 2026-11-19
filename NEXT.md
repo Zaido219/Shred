@@ -1,1 +1,1 @@
-- **Iteration 5:** heuristic delete suggestions with reasons
+- **Iteration 6:** GUI shell (WPF or Avalonia) on top of the same Core
