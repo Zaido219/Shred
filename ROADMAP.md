@@ -83,7 +83,7 @@ Goal: Shred proposes files that are probably safe to remove and says why for eac
   - [x] **T5.2** In Core, add the types: `Reason` (rule id, text, weight), `Confidence`, `Tier`, `Suggestion` (the `FileEntry`, its reasons, total score, confidence, tier) and `SuggestionOptions` (stale days, large-file size, recent window days, minimum confidence). Pass "now" in through `TimeProvider` so tests can use a fixed clock.
 
 - **Step 2: Scan with the existing scanner**
-  - [ ] **T5.3** Reuse the existing scanner as the single source of files. Define `IDeletionRule` (a file in, zero or one `Reason` out) and keep the full rule list in one place so it's easy to extend.
+  - [x] **T5.3** Reuse the existing scanner as the single source of files. Define `IDeletionRule` (a file in, zero or one `Reason` out) and keep the full rule list in one place so it's easy to extend.
 
 - **Step 3: Split files by age**
   - [ ] **T5.4** Split the scan results into Established and Recent using the recent window. Each tier gets its own rule set: Established files get every rule, and Recent files get only the one-time-use rules (installer, temp, zero-byte, copy-named, duplicate). Age and size rules never apply to Recent files.
