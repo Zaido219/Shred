@@ -80,7 +80,7 @@ Goal: Shred proposes files that are probably safe to remove and says why for eac
 
 - **Step 1: Define the rules**
   - [x] **T5.1** Write the rules in the README before coding: each rule, its weight and default threshold, and how a total score maps to `Low`/`Medium`/`High` confidence. Define the two tiers: **Established** (older than 30 days) and **Recent** (added within 30 days, measured with `CreatedUtc`, since downloads often keep an old modified date). Safety principles: suggest only, every suggestion has at least one human-readable reason, and nothing is deleted without review and confirmation. First rules: stale, large, installer leftover, temp or partial, zero-byte, copy-named, exact duplicate.
-  - [ ] **T5.2** In Core, add the types: `Reason` (rule id, text, weight), `Confidence`, `Tier`, `Suggestion` (the `FileEntry`, its reasons, total score, confidence, tier) and `SuggestionOptions` (stale days, large-file size, recent window days, minimum confidence). Pass "now" in through `TimeProvider` so tests can use a fixed clock.
+  - [x] **T5.2** In Core, add the types: `Reason` (rule id, text, weight), `Confidence`, `Tier`, `Suggestion` (the `FileEntry`, its reasons, total score, confidence, tier) and `SuggestionOptions` (stale days, large-file size, recent window days, minimum confidence). Pass "now" in through `TimeProvider` so tests can use a fixed clock.
 
 - **Step 2: Scan with the existing scanner**
   - [ ] **T5.3** Reuse the existing scanner as the single source of files. Define `IDeletionRule` (a file in, zero or one `Reason` out) and keep the full rule list in one place so it's easy to extend.
