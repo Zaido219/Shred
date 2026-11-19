@@ -86,7 +86,7 @@ Goal: Shred proposes files that are probably safe to remove and says why for eac
   - [x] **T5.3** Reuse the existing scanner as the single source of files. Define `IDeletionRule` (a file in, zero or one `Reason` out) and keep the full rule list in one place so it's easy to extend.
 
 - **Step 3: Split files by age**
-  - [ ] **T5.4** Split the scan results into Established and Recent using the recent window. Each tier gets its own rule set: Established files get every rule, and Recent files get only the one-time-use rules (installer, temp, zero-byte, copy-named, duplicate). Age and size rules never apply to Recent files.
+  - [x] **T5.4** Split the scan results into Established and Recent using the recent window. Each tier gets its own rule set: Established files get every rule, and Recent files get only the one-time-use rules (installer, temp, zero-byte, copy-named, duplicate). Age and size rules never apply to Recent files.
 
 - **Step 4: Filter each tier by heuristics**
   - [ ] **T5.5** Implement the age and size rules: `StaleRule` (not touched in 180+ days) and `LargeFileRule` (over 1 GiB).
