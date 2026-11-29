@@ -91,8 +91,8 @@ Goal: Shred proposes files that are probably safe to remove and says why for eac
 - **Step 4: Filter each tier by heuristics**
   - [x] **T5.5** Implement the age and size rules: `StaleRule` (not touched in 180+ days) and `LargeFileRule` (over 1 GiB).
   - [] **T5.6** Implement the name and extension rules: `InstallerRule`, `TempFileRule`, `ZeroByteRule` and `CopyNameRule`, with the patterns for each kept in one list.
-  - [ ] **T5.7** Implement `DuplicateRule` as a set-level rule. Group by size first and hash only groups of 2+ files. Keep one file per group (the oldest) and suggest the rest, with a reason that names the file being kept. A hash failure skips that file, never the scan.
-  - [ ] **T5.8** Write `SuggestionEngine.Suggest(entries, options)`: apply each tier's rules, drop files with no reasons, add up the weights, map the score to a confidence and filter by the minimum confidence.
+  - [x] **T5.7** Implement `DuplicateRule` as a set-level rule. Group by size first and hash only groups of 2+ files. Keep one file per group (the oldest) and suggest the rest, with a reason that names the file being kept. A hash failure skips that file, never the scan.
+  - [x] **T5.8** Write `SuggestionEngine.Suggest(entries, options)`: apply each tier's rules, drop files with no reasons, add up the weights, map the score to a confidence and filter by the minimum confidence.
 
 - **Step 5: Order and present, Established first**
   - [ ] **T5.9** Order the result with Established first, then Recent, highest score first within each tier, and path as the final tie-breaker so output is stable.
