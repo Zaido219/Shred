@@ -92,7 +92,6 @@ public static class CommandLineParser
                     break;
             }
         }
-        // dont accept both isDryRun and isDelete, they are incompatible
         if(isDryRun && isDelete)
         {
             options = null;
