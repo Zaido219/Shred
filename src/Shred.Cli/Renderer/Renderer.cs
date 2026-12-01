@@ -27,12 +27,55 @@ public sealed class ConsoleRenderer : IConsoleRenderer
             }
         }
     }
-    private string FormatSize(long sizeBytes)
+
+    public void RenderSuggestions(IReadOnlyList<Suggestion> suggestions)
     {
-        if (sizeBytes < 1024) return $"{sizeBytes} B";
-        if (sizeBytes < 1024 * 1024) return $"{sizeBytes / 1024.0:F2} KB";
-        if (sizeBytes < 1024 * 1024 * 1024) return $"{sizeBytes / (1024.0 * 1024):F2} MB";
-        return $"{sizeBytes / (1024.0 * 1024 * 1024):F2} GB";
+        ArgumentNullException.ThrowIfNull(suggestions);
+
+        if (suggestions.Count == 0)
+        {
+            Console.WriteLine("No suggestions found.");
+            return;
+        }
+
+        int establishedCount = suggestions.Count(suggestion => suggestion.tier == Tier.Established);
+        int recentCount = suggestions.Count(suggestion => suggestion.tier == Tier.Recent);
+        decimal reclaimableBytes = suggestions.Sum(suggestion => (decimal)suggestion.FileEntry.SizeBytes);
+        Console.WriteLine(
+            $"{suggestions.Count:N0} suggestions ({establishedCount:N0} established, {recentCount:N0} recent), " +
+            $"~{FormatSize(reclaimableBytes)} reclaimable");
+
+        int number = 1;
+        RenderSuggestionTier("Established", Tier.Established, suggestions, ref number);
+        RenderSuggestionTier("Recent", Tier.Recent, suggestions, ref number);
+    }
+
+    private void RenderSuggestionTier(
+        string title,
+        Tier tier,
+        IReadOnlyList<Suggestion> suggestions,
+        ref int number)
+    {
+        Console.WriteLine(title);
+        foreach (var suggestion in suggestions.Where(item => item.tier == tier))
+        {
+            Console.WriteLine(
+                $"  {number}. {suggestion.confidence}  " +
+                $"{FormatSize(suggestion.FileEntry.SizeBytes)}  {suggestion.FileEntry.Name}");
+            foreach (var reason in suggestion.Reasons)
+            {
+                Console.WriteLine($"     - {reason.Text}");
+            }
+            number++;
+        }
+    }
+
+    private string FormatSize(decimal sizeBytes)
+    {
+        if (sizeBytes < 1024) return $"{sizeBytes:F0} B";
+        if (sizeBytes < 1024m * 1024m) return $"{sizeBytes / 1024m:F2} KB";
+        if (sizeBytes < 1024m * 1024m * 1024m) return $"{sizeBytes / (1024m * 1024m):F2} MB";
+        return $"{sizeBytes / (1024m * 1024m * 1024m):F2} GB";
     }
 
     public FileEntry? ReadUserChoice(IReadOnlyList<FileEntry> files)

@@ -5,6 +5,7 @@ using Shred.Core.Models;
 using Shred.Core.Scanner;
 using FileHandlerService = Shred.Core.FileHandler.FileHandler;
 using Shred.Core.DeletionHandler;
+using Shred.Core.Suggestions;
 
 var scanner = new FileScanner();
 var handler = new FileHandlerService();
@@ -15,7 +16,7 @@ var deleteHandler = new DeletionService();
 void Fail(string message)
 {
     Console.WriteLine(
-        $"Error: {message} Usage: shred [path] [--sort touch|size|type|created] [--desc] [--top N] [--verbose] [--dry-run] [--delete]");
+        $"Error: {message} Usage: shred [path] [--sort touch|size|type|created] [--desc] [--top N] [--verbose] [--suggest] [--min-confidence low|medium|high] [--dry-run|--delete]");
     Environment.ExitCode = 1;
 }
 
@@ -33,6 +34,8 @@ var sortKey = parsedArguments.SortKey;
 var top = parsedArguments.Top;
 var isDryRun = parsedArguments.IsDryRun;
 var isDelete = parsedArguments.IsDelete;
+var isSuggest = parsedArguments.IsSuggest;
+var minimumConfidence = parsedArguments.MinimumConfidence;
 
 // ---- scan ----
 IEnumerable<string> roots = rootPath is null
@@ -40,12 +43,14 @@ IEnumerable<string> roots = rootPath is null
     : new[] { rootPath };
 
 var allEntries = new List<FileEntry>();
+var allSkippedFiles = new List<SkippedFile>();
 var skippedCount = 0;
 
 foreach (var root in roots)
 {
     ScanResult scanResult = scanner.Scan(root, scanOptions);
     allEntries.AddRange(scanResult.Entries);
+    allSkippedFiles.AddRange(scanResult.SkippedFiles);
     skippedCount += scanResult.SkippedCount;
 
     if (isVerbose)
@@ -56,6 +61,24 @@ foreach (var root in roots)
                 $"Skipped '{skippedFile.FilePath}': {skippedFile.SkippedReason}");
         }
     }
+}
+
+if (isSuggest)
+{
+    var suggestionEngine = new SuggestionEngine(new SuggestionOptions
+    {
+        minimumConfidence = minimumConfidence
+    });
+    var suggestions = suggestionEngine
+        .Suggest(new ScanResult { Entries = allEntries, SkippedFiles = allSkippedFiles })
+        .Take(top ?? int.MaxValue)
+        .ToList();
+
+    renderer.RenderSuggestions(suggestions);
+    Console.WriteLine(
+        $"Scanned {allEntries.Count} files, skipped {skippedCount}" +
+        (isVerbose ? "" : " (see --verbose)"));
+    return;
 }
 
 // ---- sort -> top -> group -> render ----

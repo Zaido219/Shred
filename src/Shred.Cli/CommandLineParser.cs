@@ -9,7 +9,9 @@ public sealed record CommandLineOptions(
     SortKey? SortKey,
     int? Top,
     bool IsDryRun,
-    bool IsDelete
+    bool IsDelete,
+    bool IsSuggest = false,
+    Confidence MinimumConfidence = Confidence.Medium
     );
 
 public static class CommandLineParser
@@ -28,6 +30,9 @@ public static class CommandLineParser
         int? top = null;
         bool isDryRun = false;
         bool isDelete = false;
+        bool isSuggest = false;
+        bool hasMinimumConfidence = false;
+        Confidence minimumConfidence = Confidence.Medium;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -75,6 +80,22 @@ public static class CommandLineParser
                     isDelete = true;
                     break;
 
+                case "--suggest":
+                    isSuggest = true;
+                    break;
+
+                case "--min-confidence":
+                    if (i + 1 >= args.Length
+                        || !TryParseConfidence(args[i + 1], out minimumConfidence))
+                    {
+                        options = null;
+                        error = "--min-confidence needs one of: low, medium, high.";
+                        return false;
+                    }
+                    hasMinimumConfidence = true;
+                    i++;
+                    break;
+
                 default:
                     if (arg.StartsWith("--"))
                     {
@@ -100,7 +121,37 @@ public static class CommandLineParser
             return false;
         }
 
-        options = new CommandLineOptions(rootPath, isVerbose, isDescending, sortKey, top, isDryRun, isDelete);
+        if (hasMinimumConfidence && !isSuggest)
+        {
+            options = null;
+            error = "--min-confidence can only be used with --suggest.";
+            return false;
+        }
+
+        if (isSuggest && (sortKey is not null || isDescending))
+        {
+            options = null;
+            error = "--suggest cannot be used with --sort or --desc.";
+            return false;
+        }
+
+        if (isSuggest && (isDelete || isDryRun))
+        {
+            options = null;
+            error = "--suggest cannot be used with --delete or --dry-run.";
+            return false;
+        }
+
+        options = new CommandLineOptions(
+            rootPath,
+            isVerbose,
+            isDescending,
+            sortKey,
+            top,
+            isDryRun,
+            isDelete,
+            isSuggest,
+            minimumConfidence);
         error = null;
         return true;
     }
@@ -114,6 +165,17 @@ public static class CommandLineParser
             case "type": key = SortKey.Type; return true;
             case "created": key = SortKey.Created; return true;
             default: key = default; return false;
+        }
+    }
+
+    private static bool TryParseConfidence(string value, out Confidence confidence)
+    {
+        switch (value.ToLowerInvariant())
+        {
+            case "low": confidence = Confidence.Low; return true;
+            case "medium": confidence = Confidence.Medium; return true;
+            case "high": confidence = Confidence.High; return true;
+            default: confidence = default; return false;
         }
     }
 }

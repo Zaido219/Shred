@@ -33,10 +33,12 @@ public class SuggestionEngine
         // suggestions from each tiers
         List<Suggestion> establishedFileSuggestions = BuildSuggestions(establishedReasonsByFile, Tier.Established);
         List<Suggestion> recentFileSuggestions = BuildSuggestions(recentsReasonsByFile, Tier.Recent);
-        // combine the two
-        List<Suggestion> combinedSuggestions = establishedFileSuggestions.Concat(recentFileSuggestions).ToList();
-
-        return combinedSuggestions;
+        return establishedFileSuggestions
+            .Concat(recentFileSuggestions)
+            .OrderBy(suggestion => suggestion.tier)
+            .ThenByDescending(suggestion => suggestion.TotalScore)
+            .ThenBy(suggestion => suggestion.FileEntry.Path, StringComparer.Ordinal)
+            .ToList();
     }
     private TieredFileEntries Split(ScanResult scanResult)
     {

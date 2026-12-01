@@ -35,6 +35,95 @@ public class CommandLineParserTests
             options);
     }
 
+    [Theory]
+    [InlineData("low", Confidence.Low)]
+    [InlineData("medium", Confidence.Medium)]
+    [InlineData("high", Confidence.High)]
+    public void TryParse_SuggestOptions_SetsConfidence(string value, Confidence confidence)
+    {
+        var result = CommandLineParser.TryParse(
+            ["--suggest", "--min-confidence", value, "--top", "2"],
+            out var options,
+            out var error);
+
+        Assert.True(result);
+        Assert.Null(error);
+        Assert.Equal(2, options!.Top);
+        Assert.True(options.IsSuggest);
+        Assert.Equal(confidence, options.MinimumConfidence);
+    }
+
+    [Fact]
+    public void TryParse_SuggestWithoutConfidence_UsesMediumByDefault()
+    {
+        var result = CommandLineParser.TryParse(
+            ["--suggest"],
+            out var options,
+            out var error);
+
+        Assert.True(result);
+        Assert.Null(error);
+        Assert.True(options!.IsSuggest);
+        Assert.Equal(Confidence.Medium, options.MinimumConfidence);
+    }
+
+    [Fact]
+    public void TryParse_MinimumConfidenceWithoutSuggest_ReturnsError()
+    {
+        var result = CommandLineParser.TryParse(
+            ["--min-confidence", "high"],
+            out var options,
+            out var error);
+
+        Assert.False(result);
+        Assert.Null(options);
+        Assert.Equal("--min-confidence can only be used with --suggest.", error);
+    }
+
+    [Fact]
+    public void TryParse_InvalidMinimumConfidence_ReturnsError()
+    {
+        var result = CommandLineParser.TryParse(
+            ["--suggest", "--min-confidence", "very-high"],
+            out var options,
+            out var error);
+
+        Assert.False(result);
+        Assert.Null(options);
+        Assert.Equal("--min-confidence needs one of: low, medium, high.", error);
+    }
+
+    [Theory]
+    [InlineData("--sort", "size")]
+    [InlineData("--desc", null)]
+    public void TryParse_SuggestWithSortOption_ReturnsError(string option, string? value)
+    {
+        string[] args = value is null
+            ? ["--suggest", option]
+            : ["--suggest", option, value];
+
+        var result = CommandLineParser.TryParse(args, out var options, out var error);
+
+        Assert.False(result);
+        Assert.Null(options);
+        Assert.Equal("--suggest cannot be used with --sort or --desc.", error);
+    }
+
+    [Theory]
+    [InlineData("--delete")]
+    [InlineData("--dry-run")]
+    public void TryParse_SuggestWithDeletionOption_ReturnsError(string option)
+    {
+        var result = CommandLineParser.TryParse(
+            ["--suggest", option],
+            out var options,
+            out var error);
+
+        Assert.False(result);
+        Assert.Null(options);
+        Assert.Equal("--suggest cannot be used with --delete or --dry-run.", error);
+    }
+
     [Fact]
     public void TryParse_DeleteOption_SetsDeleteFlag()
     {

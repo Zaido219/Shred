@@ -50,4 +50,75 @@ public class ConsoleRendererTests
             "Sorted by size (asc), showing top 20 of 50 files" + Environment.NewLine,
             result);
     }
+
+    [Fact]
+    public void RenderSuggestions_PrintsOrderedTierSectionsAndReasons()
+    {
+        var suggestions = new[]
+        {
+            CreateSuggestion("established.tmp", Tier.Established, Confidence.High, "Temporary file"),
+            CreateSuggestion("recent.tmp", Tier.Recent, Confidence.Medium, "Partial download")
+        };
+        var originalOutput = Console.Out;
+        using var output = new StringWriter();
+
+        try
+        {
+            Console.SetOut(output);
+            new ConsoleRenderer().RenderSuggestions(suggestions);
+        }
+        finally
+        {
+            Console.SetOut(originalOutput);
+        }
+
+        string result = output.ToString();
+        Assert.Contains("2 suggestions (1 established, 1 recent), ~2 B reclaimable", result);
+        Assert.Contains("Established" + Environment.NewLine + "  1. High", result);
+        Assert.Contains("     - Temporary file", result);
+        Assert.Contains("Recent" + Environment.NewLine + "  2. Medium", result);
+        Assert.Contains("     - Partial download", result);
+    }
+
+    [Fact]
+    public void RenderSuggestions_WhenEmpty_PrintsNoSuggestionsMessage()
+    {
+        var originalOutput = Console.Out;
+        using var output = new StringWriter();
+
+        try
+        {
+            Console.SetOut(output);
+            new ConsoleRenderer().RenderSuggestions(Array.Empty<Suggestion>());
+        }
+        finally
+        {
+            Console.SetOut(originalOutput);
+        }
+
+        Assert.Equal("No suggestions found." + Environment.NewLine, output.ToString());
+    }
+
+    private static Suggestion CreateSuggestion(
+        string name,
+        Tier tier,
+        Confidence confidence,
+        string reason)
+    {
+        var file = new FileEntry(
+            Path.Combine("test", name),
+            name,
+            Path.GetExtension(name),
+            1,
+            DateTime.UnixEpoch,
+            DateTime.UnixEpoch,
+            DateTime.UnixEpoch);
+
+        return new Suggestion(file)
+        {
+            tier = tier,
+            confidence = confidence,
+            Reasons = [new Reason { RuleId = "test", Text = reason, Weight = 1 }]
+        };
+    }
 }

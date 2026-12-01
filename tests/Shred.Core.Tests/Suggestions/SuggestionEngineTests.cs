@@ -75,6 +75,34 @@ public class SuggestionEngineTests
     }
 
     [Fact]
+    public void Suggest_OrdersEstablishedFirstThenScoreAndPath()
+    {
+        var now = new DateTimeOffset(2025, 1, 31, 12, 0, 0, TimeSpan.Zero);
+        var establishedDate = now.AddDays(-31).UtcDateTime;
+        var recentDate = now.AddDays(-2).UtcDateTime;
+        var entries = new[]
+        {
+            CreateEntry("recent.tmp", 1, recentDate),
+            CreateEntry("z-established.tmp", 1, establishedDate),
+            CreateEntry("a-established.exe", 1, establishedDate),
+            CreateEntry("a-established.tmp", 1, establishedDate)
+        };
+        var engine = CreateEngine(now, new SuggestionOptions
+        {
+            minimumConfidence = Confidence.Low
+        });
+
+        var suggestions = engine.Suggest(new ScanResult { Entries = entries.ToList() });
+
+        Assert.Equal(
+            new[] { "a-established.tmp", "z-established.tmp", "a-established.exe", "recent.tmp" },
+            suggestions.Select(suggestion => suggestion.FileEntry.Name));
+        Assert.Equal(
+            new[] { 3, 3, 2, 3 },
+            suggestions.Select(suggestion => suggestion.TotalScore));
+    }
+
+    [Fact]
     public void Suggest_AppliesAgeAndSizeRulesOnlyToEstablishedFiles()
     {
         var now = new DateTimeOffset(2025, 1, 31, 12, 0, 0, TimeSpan.Zero);
