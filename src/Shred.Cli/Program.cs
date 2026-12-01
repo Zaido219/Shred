@@ -78,9 +78,7 @@ if (isSuggest)
     renderer.RenderSuggestions(suggestions);
     if (isDelete || isDryRun)
     {
-        deletionWorkflow.Execute(
-            suggestions.Select(suggestion => suggestion.FileEntry).ToList(),
-            isDryRun);
+        deletionWorkflow.ExecuteSuggestions(suggestions, isDryRun);
     }
     Console.WriteLine(
         $"Scanned {allEntries.Count} files, skipped {skippedCount}" +

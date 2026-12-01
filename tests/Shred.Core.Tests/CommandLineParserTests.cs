@@ -80,11 +80,26 @@ public class CommandLineParserTests
         Assert.Equal("--min-confidence can only be used with --suggest.", error);
     }
 
-    [Fact]
-    public void TryParse_InvalidMinimumConfidence_ReturnsError()
+    [Theory]
+    [InlineData("very-high")]
+    [InlineData("LOW-ish")]
+    public void TryParse_InvalidMinimumConfidence_ReturnsError(string value)
     {
         var result = CommandLineParser.TryParse(
-            ["--suggest", "--min-confidence", "very-high"],
+            ["--suggest", "--min-confidence", value],
+            out var options,
+            out var error);
+
+        Assert.False(result);
+        Assert.Null(options);
+        Assert.Equal("--min-confidence needs one of: low, medium, high.", error);
+    }
+
+    [Fact]
+    public void TryParse_MissingMinimumConfidence_ReturnsError()
+    {
+        var result = CommandLineParser.TryParse(
+            ["--suggest", "--min-confidence"],
             out var options,
             out var error);
 

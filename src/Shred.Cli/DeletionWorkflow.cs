@@ -62,6 +62,15 @@ public sealed class DeletionWorkflow
         }
     }
 
+    public void ExecuteSuggestions(IReadOnlyList<Suggestion> suggestions, bool dryRun)
+    {
+        ArgumentNullException.ThrowIfNull(suggestions);
+
+        Execute(
+            suggestions.Select(suggestion => suggestion.FileEntry).ToList(),
+            dryRun);
+    }
+
     private void WriteCancellation(bool dryRun)
     {
         _renderer.WriteMessage(

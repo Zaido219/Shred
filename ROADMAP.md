@@ -103,11 +103,11 @@ Goal: Shred proposes files that are probably safe to remove and says why for eac
   - [x] **T5.12** Connect the suggestion list to the T4 deletion flow. The user selects from it using the existing review, explicit confirmation, `--dry-run` and Recycle Bin behavior. No new deletion path.
 
 - **Step 7: Verify**
-  - [ ] **T5.13** Add xUnit tests with a fixed clock:
+  - [x] **T5.13** Add xUnit tests with a fixed clock:
     - Each rule: a match, a near-miss on each side of every threshold, and a non-match.
     - Engine: weights add up, Recent files skip age and size rules, no-reason files are excluded, Recent always sorts after Established, and output order is stable.
     - Duplicates (temp directory): exactly one file is kept, and a same-size but different-content pair is not flagged.
-  - [ ] **T5.14** Add CLI tests: `--suggest` at each confidence level, invalid `--min-confidence`, incompatible flag combinations, and a suggestion selected, confirmed, cancelled and run under `--dry-run` with the fake deletion service.
+  - [x] **T5.14** Add CLI tests: `--suggest` at each confidence level, invalid `--min-confidence`, incompatible flag combinations, and a suggestion selected, confirmed, cancelled and run under `--dry-run` with the fake deletion service.
   - [ ] **T5.15** Run it on your real folders and review every suggestion for false positives, especially copy-named and duplicate files in the Recent tier. Tune the thresholds and weights, and note any rule that is too noisy or too timid in `NEXT.md`.
 
 - **Step 8: Update the README**

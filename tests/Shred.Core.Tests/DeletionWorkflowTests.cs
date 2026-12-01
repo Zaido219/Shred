@@ -8,46 +8,65 @@ namespace Shred.Core.Tests;
 public class DeletionWorkflowTests
 {
     [Fact]
-    public void Execute_WhenSuggestionIsConfirmed_DeletesTheSelectedFile()
+    public void ExecuteSuggestions_WhenConfirmed_DeletesTheSelectedSuggestionFile()
     {
-        var firstSuggestion = CreateFileEntry("first.tmp");
-        var selectedSuggestion = CreateFileEntry("selected.tmp");
+        var firstSuggestion = CreateSuggestion("first.tmp");
+        var selectedSuggestion = CreateSuggestion("selected.tmp");
         var suggestions = new[] { firstSuggestion, selectedSuggestion };
-        var renderer = new FakeConsoleRenderer(selectedSuggestion, confirm: true);
+        var renderer = new FakeConsoleRenderer(selectedSuggestion.FileEntry, confirm: true);
         var deletionService = new FakeDeletionService();
         var workflow = new DeletionWorkflow(deletionService, renderer);
 
-        workflow.Execute(suggestions, dryRun: false);
+        workflow.ExecuteSuggestions(suggestions, dryRun: false);
 
-        Assert.Equal(suggestions, renderer.OfferedFiles);
-        Assert.Same(selectedSuggestion, deletionService.ReceivedFile);
+        Assert.Equal(suggestions.Select(suggestion => suggestion.FileEntry), renderer.OfferedFiles);
+        Assert.Same(selectedSuggestion.FileEntry, deletionService.ReceivedFile);
+        Assert.Equal(1, deletionService.CallCount);
         Assert.Equal(1, renderer.ConfirmationRequests);
     }
 
     [Fact]
-    public void Execute_WhenConfirmationIsDeclined_DoesNotDelete()
+    public void ExecuteSuggestions_WhenConfirmationIsDeclined_DoesNotDelete()
     {
-        var file = CreateFileEntry("selected.tmp");
-        var renderer = new FakeConsoleRenderer(file, confirm: false);
+        var suggestion = CreateSuggestion("selected.tmp");
+        var renderer = new FakeConsoleRenderer(suggestion.FileEntry, confirm: false);
         var deletionService = new FakeDeletionService();
         var workflow = new DeletionWorkflow(deletionService, renderer);
 
-        workflow.Execute([file], dryRun: false);
+        workflow.ExecuteSuggestions([suggestion], dryRun: false);
 
         Assert.Null(deletionService.ReceivedFile);
+        Assert.Equal(0, deletionService.CallCount);
         Assert.Equal(1, renderer.ConfirmationRequests);
     }
 
     [Fact]
-    public void Execute_WhenDryRunIsConfirmed_DoesNotCallDeletionService()
+    public void ExecuteSuggestions_WhenSelectionIsCancelled_DoesNotAskForConfirmation()
     {
-        var file = CreateFileEntry("selected.tmp");
-        var renderer = new FakeConsoleRenderer(file, confirm: true);
+        var suggestion = CreateSuggestion("selected.tmp");
+        var renderer = new FakeConsoleRenderer(null, confirm: true);
         var deletionService = new FakeDeletionService();
         var workflow = new DeletionWorkflow(deletionService, renderer);
-        workflow.Execute([file], dryRun: true);
+
+        workflow.ExecuteSuggestions([suggestion], dryRun: false);
+
+        Assert.Single(renderer.OfferedFiles);
+        Assert.Equal(0, renderer.ConfirmationRequests);
+        Assert.Equal(0, deletionService.CallCount);
+    }
+
+    [Fact]
+    public void ExecuteSuggestions_WhenDryRunIsConfirmed_DoesNotCallDeletionService()
+    {
+        var suggestion = CreateSuggestion("selected.tmp");
+        var renderer = new FakeConsoleRenderer(suggestion.FileEntry, confirm: true);
+        var deletionService = new FakeDeletionService();
+        var workflow = new DeletionWorkflow(deletionService, renderer);
+        workflow.ExecuteSuggestions([suggestion], dryRun: true);
 
         Assert.Null(deletionService.ReceivedFile);
+        Assert.Equal(0, deletionService.CallCount);
+        Assert.Equal(1, renderer.ConfirmationRequests);
         Assert.Contains(
             "[DRY RUN] Would move selected.tmp",
             string.Join(Environment.NewLine, renderer.Messages));
@@ -60,10 +79,11 @@ public class DeletionWorkflowTests
         var deletionService = new FakeDeletionService();
         var workflow = new DeletionWorkflow(deletionService, renderer);
 
-        workflow.Execute(Array.Empty<FileEntry>(), dryRun: false);
+        workflow.ExecuteSuggestions(Array.Empty<Suggestion>(), dryRun: false);
 
         Assert.Empty(renderer.OfferedFiles);
         Assert.Equal(0, renderer.ConfirmationRequests);
+        Assert.Equal(0, deletionService.CallCount);
         Assert.Null(deletionService.ReceivedFile);
     }
 
@@ -78,6 +98,17 @@ public class DeletionWorkflowTests
             createdUtc,
             createdUtc,
             createdUtc);
+    }
+
+    private static Suggestion CreateSuggestion(string name)
+    {
+        var file = CreateFileEntry(name);
+        return new Suggestion(file)
+        {
+            Reasons = [new Reason { RuleId = "test", Text = "Test suggestion", Weight = 1 }],
+            confidence = Confidence.Medium,
+            tier = Tier.Established
+        };
     }
 
     private sealed class FakeConsoleRenderer : IConsoleRenderer
@@ -124,9 +155,11 @@ public class DeletionWorkflowTests
     private sealed class FakeDeletionService : IDeletionService
     {
         public FileEntry? ReceivedFile { get; private set; }
+        public int CallCount { get; private set; }
 
         public RecycleBinMoveResult SoftDelete(FileEntry fileEntry)
         {
+            CallCount++;
             ReceivedFile = fileEntry;
             return new RecycleBinMoveResult(
                 fileEntry.Path,
