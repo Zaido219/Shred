@@ -1,1 +1,1 @@
-- **Iteration 6:** GUI shell (WPF or Avalonia) on top of the same Core
+- **Iteration 7:** Build to the world phase

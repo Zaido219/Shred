@@ -115,9 +115,68 @@ Goal: Shred proposes files that are probably safe to remove and says why for eac
 
 **Done when:** `dotnet run --project src/Shred.Cli -- --suggest` lists files that are probably safe to remove, each with its confidence and plain-language reasons. Established files come first, and recently added one-time-use files appear in their own section at the end. You can select from that list and send files to the Recycle Bin through the same confirm and `--dry-run` flow, and the README matches how the program actually behaves.
 
+## Iteration 6: GUI shell (WPF)
+
+Goal: a Windows window that does what the CLI does (scan, sort, suggest, select, delete to the Recycle Bin), built as View → ViewModel → Core. Core stays UI-free, and the ViewModel project never references WPF.
+
+- **Step 1: Set up the three layers**
+  - [ ] **T6.1** Decide WPF and write a short note in the README on why (Windows-only for now, Avalonia possible later because the ViewModels are framework-neutral).
+  - [ ] **T6.2** Create `Shred.App` (class library, plain `net10.0`, NOT `-windows`) for ViewModels. Reference Core. Add to the solution.
+  - [ ] **T6.3** Create `Shred.Wpf` (WPF app) for Views only. Reference `Shred.App`. Add to the solution.
+  - [ ] **T6.4** Create `Shred.App.Tests` (xUnit) referencing `Shred.App`.
+  - [ ] **T6.5** Add `CommunityToolkit.Mvvm` to `Shred.App`.
+  - [ ] **T6.6** Hello-binding: a `MainViewModel` with one text property, bound to a `TextBlock` in `MainWindow`. Set the DataContext in the Wpf project. Run it and confirm the text appears, then change it from the ViewModel and watch the UI update.
+  - [ ] **T6.7** Commit.
+
+- **Step 2: Spike the grouped list (highest risk, time-boxed to one evening)**
+  - [ ] **T6.8** In `MainViewModel`, generate about 5,000 fake rows across about 200 folders. No Core and no real scan yet.
+  - [ ] **T6.9** Show them as a flat list (`ListView` bound to a collection). Check scrolling.
+  - [ ] **T6.10** Add grouping by folder with a group header showing the file count.
+  - [ ] **T6.11** Check that virtualization still works while grouped. Scroll with 5,000 rows and watch for lag.
+  - [ ] **T6.12** Write the result in `NEXT.md`: grouped list OK, or fall back to a flat list with header rows. Delete the fake data afterwards.
+
+- **Step 3: Read-only scan**
+  - [ ] **T6.13** Find which steps the CLI does between "args" and "print" (scan, sort, top, group, suggest). Move any that aren't console I/O into a shared service in Core or `Shred.App`, and have the CLI call it too. All existing CLI tests must still pass.
+  - [ ] **T6.14** Add `FileRowViewModel` (name, folder, display size, display date). It's display-ready, so XAML does no formatting.
+  - [ ] **T6.15** Add a `ScanCommand` to `MainViewModel` that runs the real scan on the known folders and fills the list. Synchronous for now. Expect the window to freeze, which sets up the next task.
+  - [ ] **T6.16** Make the scan `async` on a background thread. Add `IsScanning` and disable the Scan button while it runs.
+  - [ ] **T6.17** Add cancellation (a Cancel button) and a status line ("Scanning...", "Scanned N files, skipped M").
+  - [ ] **T6.18** Add `IProgress`-based progress, with updates batched so the UI isn't updated per file.
+  - [ ] **T6.19** Add ViewModel tests with a fake scanner: rows are filled, `IsScanning` toggles, and cancel leaves the list sensible.
+
+- **Step 4: Sort and filter controls**
+  - [ ] **T6.20** Bind a sort-key dropdown, a descending checkbox and a top-N box to ViewModel properties, matching the CLI flags and defaults.
+  - [ ] **T6.21** Re-apply sort/top to the last scan result without rescanning. Invalid top-N shows a message instead of crashing.
+  - [ ] **T6.22** Add tests for the options-to-rows behavior.
+
+- **Step 5: Suggestions view**
+  - [ ] **T6.23** Add a "Suggest" mode/toggle with a min-confidence dropdown that uses the existing `SuggestionEngine`.
+  - [ ] **T6.24** Show Established and Recent as two labelled sections, with confidence and the reasons under each file.
+  - [ ] **T6.25** Show the header summary (`12 suggestions (9 established, 3 recent), ~1.8 GB reclaimable`) and a clear "nothing to suggest" message.
+  - [ ] **T6.26** Add tests: the tier order and the count/size summary.
+
+- **Step 6: Selection**
+  - [ ] **T6.27** Add `IsSelected` to the row ViewModel with a checkbox column, plus a `SelectedCount` and selected-size line.
+  - [ ] **T6.28** Track selection by full path, not by list position, so it survives re-sorting.
+  - [ ] **T6.29** Add "select all / clear" and a per-section select-all for Established and Recent.
+  - [ ] **T6.30** Add tests for selection that survives a re-sort.
+
+- **Step 7: Deletion (same safety rules as the CLI)**
+  - [ ] **T6.31** Define `IDialogService` in `Shred.App` (confirm, show message). Implement it in `Shred.Wpf`, and add a fake one for tests.
+  - [ ] **T6.32** Add `DeleteCommand`, enabled only when something is selected. It shows the review list and asks for explicit confirmation through `IDialogService`.
+  - [ ] **T6.33** On confirm, call the existing deletion service (Recycle Bin only). On cancel, touch nothing.
+  - [ ] **T6.34** Add a dry-run toggle with the same behavior as `--dry-run`: it never calls the deletion service.
+  - [ ] **T6.35** Show the result (deleted N, failed M with reasons). Remove deleted rows from the list without a rescan.
+  - [ ] **T6.36** Add tests with the fake dialog and fake deletion service: cancel does nothing, dry-run never deletes, one failure doesn't stop the rest.
+
+- **Step 8: Finish**
+  - [ ] **T6.37** Add a skipped-files panel (the GUI equivalent of `--verbose`).
+  - [ ] **T6.38** Run it on your real folders. Test deleting disposable files, confirm they land in the Recycle Bin and can be restored, and check that dry-run leaves them alone.
+  - [ ] **T6.39** Update the README (project structure now has App and Wpf, how to run the GUI, screenshots) and note anything noisy in `NEXT.md`. Tick the roadmap and commit.
+
+**Done when:** `dotnet run --project src/Shred.Wpf` opens a window where you can scan, sort, view suggestions, select files, and send them to the Recycle Bin after an explicit confirmation (or dry-run it), without the UI freezing. `Shred.App` has no WPF reference, and its tests pass.
 
 ## Upcoming
 
-- **Iteration 6:** GUI shell (WPF or Avalonia) on top of the same Core
 - **Iteration 7:** Build to the world phase
 - **Iteration 8:** download origin via Zone.Identifier
