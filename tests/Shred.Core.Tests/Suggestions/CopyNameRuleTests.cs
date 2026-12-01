@@ -32,6 +32,16 @@ public class CopyNameRuleTests
         Assert.Null(reason);
     }
 
+    [Theory]
+    [InlineData("report (x).pdf")]
+    [InlineData("report-Copy.pdf")]
+    [InlineData("report - Copycat.pdf")]
+    [InlineData("report.pdf.bak")]
+    public void Evaluate_ReturnsNullForNamesThatAlmostMatchCopyPatterns(string name)
+    {
+        Assert.Null(new CopyNameRule().Evaluate(CreateEntry(name)));
+    }
+
     private static FileEntry CreateEntry(string name)
     {
         var timestamp = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);

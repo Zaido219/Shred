@@ -18,12 +18,14 @@ public class ZeroByteRuleTests
         Assert.Equal(2, reason.Weight);
     }
 
-    [Fact]
-    public void Evaluate_ReturnsNullForNonZeroByteFile()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void Evaluate_ReturnsNullForNonZeroByteFile(long sizeBytes)
     {
         var rule = new ZeroByteRule();
 
-        var reason = rule.Evaluate(CreateEntry(1));
+        var reason = rule.Evaluate(CreateEntry(sizeBytes));
 
         Assert.Null(reason);
     }

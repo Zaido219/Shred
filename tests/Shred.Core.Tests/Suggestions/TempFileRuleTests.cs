@@ -32,6 +32,16 @@ public class TempFileRuleTests
         Assert.Null(reason);
     }
 
+    [Theory]
+    [InlineData("archive.tm")]
+    [InlineData("download.crdownloadx")]
+    [InlineData("partial.par")]
+    [InlineData("document.txt")]
+    public void Evaluate_ReturnsNullForNearMissAndOrdinaryExtensions(string name)
+    {
+        Assert.Null(new TempFileRule().Evaluate(CreateEntry(name)));
+    }
+
     private static FileEntry CreateEntry(string name)
     {
         var timestamp = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);

@@ -37,6 +37,7 @@ public class DuplicateRuleTests
             Assert.Equal("duplicate", duplicate.Reason.RuleId);
             Assert.Contains(oldestPath, duplicate.Reason.Text);
             Assert.Equal(3, duplicate.Reason.Weight);
+            Assert.DoesNotContain(duplicates, item => item.File.Path == differentPath);
             Assert.Empty(skippedFiles);
         }
         finally
@@ -69,6 +70,69 @@ public class DuplicateRuleTests
             var duplicate = Assert.Single(duplicates);
             Assert.Equal(secondPath, duplicate.File.Path);
             Assert.Contains(firstPath, duplicate.Reason.Text);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void FindDuplicates_KeepsExactlyOneOfThreeIdenticalFiles()
+    {
+        string directory = CreateTemporaryDirectory();
+
+        try
+        {
+            string oldestPath = Path.Combine(directory, "oldest.bin");
+            string middlePath = Path.Combine(directory, "middle.bin");
+            string newestPath = Path.Combine(directory, "newest.bin");
+            File.WriteAllBytes(oldestPath, [1, 2, 3]);
+            File.WriteAllBytes(middlePath, [1, 2, 3]);
+            File.WriteAllBytes(newestPath, [1, 2, 3]);
+
+            var oldestTime = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            var entries = new[]
+            {
+                CreateEntry(newestPath, oldestTime.AddDays(2)),
+                CreateEntry(middlePath, oldestTime.AddDays(1)),
+                CreateEntry(oldestPath, oldestTime)
+            };
+
+            var duplicates = DuplicateRule.FindDuplicates(entries, new List<SkippedFile>());
+
+            Assert.Equal(2, duplicates.Count);
+            Assert.DoesNotContain(duplicates, duplicate => duplicate.File.Path == oldestPath);
+            Assert.All(duplicates, duplicate => Assert.Contains(oldestPath, duplicate.Reason.Text));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void FindDuplicates_DoesNotFlagSameSizeFilesWithDifferentContents()
+    {
+        string directory = CreateTemporaryDirectory();
+
+        try
+        {
+            string firstPath = Path.Combine(directory, "first.bin");
+            string secondPath = Path.Combine(directory, "second.bin");
+            File.WriteAllBytes(firstPath, [1, 2, 3]);
+            File.WriteAllBytes(secondPath, [4, 5, 6]);
+
+            var timestamp = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            var entries = new[]
+            {
+                CreateEntry(firstPath, timestamp),
+                CreateEntry(secondPath, timestamp.AddDays(1))
+            };
+
+            var duplicates = DuplicateRule.FindDuplicates(entries, new List<SkippedFile>());
+
+            Assert.Empty(duplicates);
         }
         finally
         {

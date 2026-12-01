@@ -54,6 +54,7 @@ public class SuggestionEngineTests
         Assert.Equal(Confidence.Medium, medium.confidence);
         Assert.Equal(5, high.TotalScore);
         Assert.Equal(Confidence.High, high.confidence);
+        Assert.Equal(high.Reasons.Sum(reason => reason.Weight), high.TotalScore);
         Assert.DoesNotContain(suggestions, item => item.FileEntry.Name == "ordinary.txt");
     }
 
@@ -100,6 +101,10 @@ public class SuggestionEngineTests
         Assert.Equal(
             new[] { 3, 3, 2, 3 },
             suggestions.Select(suggestion => suggestion.TotalScore));
+        Assert.Equal(
+            suggestions.Select(suggestion => suggestion.FileEntry.Path),
+            engine.Suggest(new ScanResult { Entries = entries.Reverse().ToList() })
+                .Select(suggestion => suggestion.FileEntry.Path));
     }
 
     [Fact]
@@ -115,7 +120,7 @@ public class SuggestionEngineTests
         };
         var engine = CreateEngine(now, new SuggestionOptions
         {
-            staleDays = 100,
+            staleDays = 1,
             largeFileSize = 10,
             minimumConfidence = Confidence.Low
         });
