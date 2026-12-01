@@ -110,18 +110,23 @@ public class CommandLineParserTests
     }
 
     [Theory]
-    [InlineData("--delete")]
-    [InlineData("--dry-run")]
-    public void TryParse_SuggestWithDeletionOption_ReturnsError(string option)
+    [InlineData("--delete", false, true)]
+    [InlineData("--dry-run", true, false)]
+    public void TryParse_SuggestWithDeletionOption_IsValid(
+        string option,
+        bool isDryRun,
+        bool isDelete)
     {
         var result = CommandLineParser.TryParse(
             ["--suggest", option],
             out var options,
             out var error);
 
-        Assert.False(result);
-        Assert.Null(options);
-        Assert.Equal("--suggest cannot be used with --delete or --dry-run.", error);
+        Assert.True(result);
+        Assert.Null(error);
+        Assert.True(options!.IsSuggest);
+        Assert.Equal(isDryRun, options.IsDryRun);
+        Assert.Equal(isDelete, options.IsDelete);
     }
 
     [Fact]

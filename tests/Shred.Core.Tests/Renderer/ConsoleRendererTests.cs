@@ -99,6 +99,51 @@ public class ConsoleRendererTests
         Assert.Equal("No suggestions found." + Environment.NewLine, output.ToString());
     }
 
+    [Fact]
+    public void ReadUserChoice_InvalidNumberThenValidNumber_ReturnsSelectedFile()
+    {
+        var files = new[]
+        {
+            CreateSuggestion("first.tmp", Tier.Established, Confidence.High, "Temporary file").FileEntry,
+            CreateSuggestion("second.tmp", Tier.Recent, Confidence.Medium, "Partial download").FileEntry
+        };
+        var originalInput = Console.In;
+        using var input = new StringReader("9" + Environment.NewLine + "2" + Environment.NewLine);
+
+        try
+        {
+            Console.SetIn(input);
+            var selected = new ConsoleRenderer().ReadUserChoice(files);
+
+            Assert.Same(files[1], selected);
+        }
+        finally
+        {
+            Console.SetIn(originalInput);
+        }
+    }
+
+    [Fact]
+    public void ReadUserChoice_ZeroCancelsSelection()
+    {
+        var files = new[]
+        {
+            CreateSuggestion("first.tmp", Tier.Established, Confidence.High, "Temporary file").FileEntry
+        };
+        var originalInput = Console.In;
+        using var input = new StringReader("0" + Environment.NewLine);
+
+        try
+        {
+            Console.SetIn(input);
+            Assert.Null(new ConsoleRenderer().ReadUserChoice(files));
+        }
+        finally
+        {
+            Console.SetIn(originalInput);
+        }
+    }
+
     private static Suggestion CreateSuggestion(
         string name,
         Tier tier,

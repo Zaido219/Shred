@@ -12,6 +12,7 @@ var handler = new FileHandlerService();
 var renderer = new ConsoleRenderer();
 var scanOptions = new ScanOptions();
 var deleteHandler = new DeletionService();
+var deletionWorkflow = new DeletionWorkflow(deleteHandler, renderer);
 
 void Fail(string message)
 {
@@ -75,6 +76,12 @@ if (isSuggest)
         .ToList();
 
     renderer.RenderSuggestions(suggestions);
+    if (isDelete || isDryRun)
+    {
+        deletionWorkflow.Execute(
+            suggestions.Select(suggestion => suggestion.FileEntry).ToList(),
+            isDryRun);
+    }
     Console.WriteLine(
         $"Scanned {allEntries.Count} files, skipped {skippedCount}" +
         (isVerbose ? "" : " (see --verbose)"));
@@ -94,62 +101,9 @@ var grouped = handler.GroupByFolder(sorted).ToList();
 var displayedFiles = grouped.SelectMany(folder => folder).ToList();
 
 renderer.Render(grouped, sortOptions, allEntries.Count);
-// check flags
-// if isDryRun is true mocked a deletion only
-if (isDryRun)
+if (isDryRun || isDelete)
 {
-    bool confirmation = false;
-    // get user choice
-    FileEntry? selectedFile = renderer.ReadUserChoice(displayedFiles);
-    string question = $"Do you really want to move this file to recycle bin {selectedFile}";
-    confirmation = ConsoleRenderer.AskYesNo(question);
-
-    if (confirmation)
-    {
-        Console.WriteLine($"[DRY RUN] Moving file to recycle bin {selectedFile}.");
-    }
-    else
-    {
-        Console.WriteLine("[DRY RUN] Cancelled no changes to file/s");
-        return;
-    }
-}
-// if isDelete is true moved selected file to recycle bin
-if (isDelete)
-{
-    bool confirmation = false;
-    // get user choice
-    FileEntry? selectedFile = renderer.ReadUserChoice(displayedFiles);
-    // user confirmation
-    string question = $"Do you really want to move this file to recycle bin {selectedFile}";
-    confirmation = ConsoleRenderer.AskYesNo(question);
-    // todo: nested if
-    if (confirmation)
-    {
-        RecycleBinMoveResult moveResult = new RecycleBinMoveResult();
-
-        Console.WriteLine($"Moving file to recycle bin {selectedFile}.");
-        if(selectedFile is null)
-        {
-            Console.WriteLine("Selected file can't be null");
-            return;
-        }
-        moveResult = deleteHandler.SoftDelete(selectedFile);
-
-        if(moveResult.Status == RecycleBinMoveStatus.MovedToRecycleBin)
-        {
-            Console.WriteLine($"[{moveResult.MovedAtUtc}] Moved {selectedFile.Name} from {moveResult.OriginalPath} to RecycleBin.");
-        }
-        else if(moveResult.Status == RecycleBinMoveStatus.Failed)
-        {
-            Console.WriteLine($"[{moveResult.MovedAtUtc}] Cannot moved {selectedFile} from {moveResult.OriginalPath} to RecycleBin. Status {moveResult.FailureReason}");
-        }
-    }
-    else
-    {
-        Console.WriteLine("Cancelled no changes to file/s");
-        return;
-    }
+    deletionWorkflow.Execute(displayedFiles, isDryRun);
 }
 
 Console.WriteLine(

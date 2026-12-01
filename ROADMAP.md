@@ -95,12 +95,12 @@ Goal: Shred proposes files that are probably safe to remove and says why for eac
   - [x] **T5.8** Write `SuggestionEngine.Suggest(entries, options)`: apply each tier's rules, drop files with no reasons, add up the weights, map the score to a confidence and filter by the minimum confidence.
 
 - **Step 5: Order and present, Established first**
-  - [ ] **T5.9** Order the result with Established first, then Recent, highest score first within each tier, and path as the final tie-breaker so output is stable.
-  - [ ] **T5.10** Add the CLI options `--suggest` and `--min-confidence low|medium|high` (default `medium`). Decide how they combine with `--sort` and `--top`, and reject invalid or incompatible values with a one-line usage message and a non-zero exit code.
-  - [ ] **T5.11** Update the renderer to show Established and Recent as two labelled sections. Each suggestion prints its number, confidence, size and name with its reasons indented underneath. Print a header such as `12 suggestions (9 established, 3 recent), ~1.8 GB reclaimable`, and a clear message when there are none.
+  - [x] **T5.9** Order the result with Established first, then Recent, highest score first within each tier, and path as the final tie-breaker so output is stable.
+  - [x] **T5.10** Add the CLI options `--suggest` and `--min-confidence low|medium|high` (default `medium`). Decide how they combine with `--sort` and `--top`, and reject invalid or incompatible values with a one-line usage message and a non-zero exit code.
+  - [x] **T5.11** Update the renderer to show Established and Recent as two labelled sections. Each suggestion prints its number, confidence, size and name with its reasons indented underneath. Print a header such as `12 suggestions (9 established, 3 recent), ~1.8 GB reclaimable`, and a clear message when there are none.
 
 - **Step 6: Act on the listed files**
-  - [ ] **T5.12** Connect the suggestion list to the T4 deletion flow. The user selects from it using the existing review, explicit confirmation, `--dry-run` and Recycle Bin behavior. No new deletion path.
+  - [x] **T5.12** Connect the suggestion list to the T4 deletion flow. The user selects from it using the existing review, explicit confirmation, `--dry-run` and Recycle Bin behavior. No new deletion path.
 
 - **Step 7: Verify**
   - [ ] **T5.13** Add xUnit tests with a fixed clock:

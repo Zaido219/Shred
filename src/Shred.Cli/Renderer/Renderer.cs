@@ -80,25 +80,34 @@ public sealed class ConsoleRenderer : IConsoleRenderer
 
     public FileEntry? ReadUserChoice(IReadOnlyList<FileEntry> files)
     {
-        // todo: handle empty list
-        // todo: handle out-of-range selection
-        int fileCount = files.Count;
-        Console.WriteLine("Choose file by number");
+        if (files.Count == 0)
+        {
+            return null;
+        }
+
+        Console.WriteLine($"Choose file by number (1-{files.Count}, or 0 to cancel)");
         while (true)
         {
-            string userChoice = Console.ReadLine() ?? string.Empty;
+            string? userChoice = Console.ReadLine();
+            if (userChoice is null)
+            {
+                return null;
+            }
 
-            if (int.TryParse(userChoice, out int result))
+            if (int.TryParse(userChoice, out int result)
+                && result >= 0
+                && result <= files.Count)
             {
-                // selected file is at selected number - 1
-                return files[result - 1];
+                return result == 0 ? null : files[result - 1];
             }
-            else
-            {
-                Console.WriteLine("Out of range");
-            }
+
+            Console.WriteLine($"Choose a number between 1 and {files.Count}, or 0 to cancel.");
         }
     }
+
+    public bool AskForConfirmation(string question) => AskYesNo(question);
+
+    public void WriteMessage(string message) => Console.WriteLine(message);
 
     public static bool AskYesNo(string question)
     {

@@ -135,13 +135,6 @@ public static class CommandLineParser
             return false;
         }
 
-        if (isSuggest && (isDelete || isDryRun))
-        {
-            options = null;
-            error = "--suggest cannot be used with --delete or --dry-run.";
-            return false;
-        }
-
         options = new CommandLineOptions(
             rootPath,
             isVerbose,
