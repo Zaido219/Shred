@@ -108,7 +108,7 @@ Goal: Shred proposes files that are probably safe to remove and says why for eac
     - Engine: weights add up, Recent files skip age and size rules, no-reason files are excluded, Recent always sorts after Established, and output order is stable.
     - Duplicates (temp directory): exactly one file is kept, and a same-size but different-content pair is not flagged.
   - [x] **T5.14** Add CLI tests: `--suggest` at each confidence level, invalid `--min-confidence`, incompatible flag combinations, and a suggestion selected, confirmed, cancelled and run under `--dry-run` with the fake deletion service.
-  - [ ] **T5.15** Run it on your real folders and review every suggestion for false positives, especially copy-named and duplicate files in the Recent tier. Tune the thresholds and weights, and note any rule that is too noisy or too timid in `NEXT.md`.
+  - [x] **T5.15** Run it on your real folders and review every suggestion for false positives, especially copy-named and duplicate files in the Recent tier. Tune the thresholds and weights, and note any rule that is too noisy or too timid in `NEXT.md`.
 
 - **Step 8: Update the README**
   - [ ] **T5.16** Bring the README up to date with the current state of the whole system, as it is outdated after Iterations 2 to 5. Cover what Shred is, how to build, run and test it, the default scan folders, hidden/system, reparse-point and ignore-list behavior, all CLI flags (`--sort`, `--desc`, `--top`, `--verbose`, deletion mode, `--dry-run`, `--suggest`, `--min-confidence`) with examples, the rules table with default thresholds, the safety guarantees (Recycle Bin only, explicit confirmation, no auto-delete), the project structure (Core, Cli, Core.Tests) and known limitations. Tick the roadmap and commit.
