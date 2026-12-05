@@ -121,7 +121,7 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
 
 - **Step 1: Set up the three layers**
   - [x] **T6.1** Decide WPF and write a short note in the README on why (Windows-only for now, Avalonia possible later because the ViewModels are framework-neutral).
-  - [ ] **T6.2** Create `Shred.App` (class library, plain `net10.0`, NOT `-windows`) for ViewModels. Reference Core. Add to the solution.
+  - [x] **T6.2** Create `Shred.App` (class library, plain `net10.0`, NOT `-windows`) for ViewModels. Reference Core. Add to the solution.
   - [ ] **T6.3** Create `Shred.Wpf` (WPF app) for Views only. Reference `Shred.App`. Add to the solution.
   - [ ] **T6.4** Create `Shred.App.Tests` (xUnit) referencing `Shred.App`.
   - [ ] **T6.5** Add `CommunityToolkit.Mvvm` to `Shred.App`.

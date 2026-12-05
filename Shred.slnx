@@ -3,6 +3,7 @@
     <Project Path="src/Shred.App/Shred.App.csproj" />
     <Project Path="src/Shred.Cli/Shred.Cli.csproj" />
     <Project Path="src/Shred.Core/Shred.Core.csproj" />
+    <Project Path="src/Shred.Wpf/Shred.Wpf.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Shred.Core.Tests/Shred.Core.Tests.csproj" />
