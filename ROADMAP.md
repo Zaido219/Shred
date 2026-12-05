@@ -124,7 +124,7 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
   - [x] **T6.2** Create `Shred.App` (class library, plain `net10.0`, NOT `-windows`) for ViewModels. Reference Core. Add to the solution.
   - [x] **T6.3** Create `Shred.Wpf` (WPF app) for Views only. Reference `Shred.App`. Add to the solution.
   - [x] **T6.4** Create `Shred.App.Tests` (xUnit) referencing `Shred.App`.
-  - [ ] **T6.5** Add `CommunityToolkit.Mvvm` to `Shred.App`.
+  - [x] **T6.5** Add `CommunityToolkit.Mvvm` to `Shred.App`.
   - [ ] **T6.6** Hello-binding: a `MainViewModel` with one text property, bound to a `TextBlock` in `MainWindow`. Set the DataContext in the Wpf project. Run it and confirm the text appears, then change it from the ViewModel and watch the UI update.
   - [ ] **T6.7** Commit.
 
