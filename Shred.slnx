@@ -6,6 +6,7 @@
     <Project Path="src/Shred.Wpf/Shred.Wpf.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Shred.App.Tests/Shred.App.Tests.csproj" />
     <Project Path="tests/Shred.Core.Tests/Shred.Core.Tests.csproj" />
   </Folder>
 </Solution>
