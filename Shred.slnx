@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Shred.App/Shred.App.csproj" />
     <Project Path="src/Shred.Cli/Shred.Cli.csproj" />
     <Project Path="src/Shred.Core/Shred.Core.csproj" />
   </Folder>

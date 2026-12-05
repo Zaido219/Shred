@@ -2,7 +2,7 @@
 
 Shred is a Windows command-line utility for finding file clutter and reviewing possible deletions. It scans selected folders, groups and sorts files, and can suggest candidates with plain-language reasons. Files are only sent to the Windows Recycle Bin after you select one and confirm.
 
-Shred is in early development. It is a console application; a GUI is planned for a later iteration.
+Shred is in early development. It is a console application; a GUI is planned for a later iteration. Will be using WPF for the GUI, a possible Avalonia GUI might be considered in the future.
 
 ## Requirements
 
