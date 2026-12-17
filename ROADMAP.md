@@ -133,7 +133,7 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
   - [x] **T6.9** Show them as a flat list (`ListView` bound to a collection). Check scrolling.
   - [x] **T6.10** Add grouping by folder with a group header showing the file count.
   - [x] **T6.11** Check that virtualization still works while grouped. Scroll with 5,000 rows and watch for lag.
-  - [ ] **T6.12** Write the result in `NEXT.md`: grouped list OK, or fall back to a flat list with header rows. Delete the fake data afterwards.
+  - [x] **T6.12** Write the result in `NEXT.md`: grouped list OK, or fall back to a flat list with header rows. Delete the fake data afterwards.
 
 - **Step 3: Read-only scan**
   - [ ] **T6.13** Find which steps the CLI does between "args" and "print" (scan, sort, top, group, suggest). Move any that aren't console I/O into a shared service in Core or `Shred.App`, and have the CLI call it too. All existing CLI tests must still pass.

@@ -1,14 +1,10 @@
 ﻿using Shred.Cli;
 using Shred.Cli.Renderer;
-using Shred.Core.FileHandler;
-using Shred.Core.Models;
-using Shred.Core.Scanner;
-using FileHandlerService = Shred.Core.FileHandler.FileHandler;
 using Shred.Core.DeletionHandler;
-using Shred.Core.Suggestions;
+using Shred.Core.Models;
+using Shred.Core.Services;
 
-var scanner = new FileScanner();
-var handler = new FileHandlerService();
+var service = new ShredService();
 var renderer = new ConsoleRenderer();
 var scanOptions = new ScanOptions();
 var deleteHandler = new DeletionService();
@@ -43,37 +39,28 @@ IEnumerable<string> roots = rootPath is null
     ? KnownFolders.GetDefaultRoots()
     : new[] { rootPath };
 
-var allEntries = new List<FileEntry>();
-var allSkippedFiles = new List<SkippedFile>();
-var skippedCount = 0;
+var scanResult = service.Scan(roots, scanOptions);
+var allEntries = scanResult.Entries;
+var skippedCount = scanResult.SkippedCount;
 
-foreach (var root in roots)
+if (isVerbose)
 {
-    ScanResult scanResult = scanner.Scan(root, scanOptions);
-    allEntries.AddRange(scanResult.Entries);
-    allSkippedFiles.AddRange(scanResult.SkippedFiles);
-    skippedCount += scanResult.SkippedCount;
-
-    if (isVerbose)
+    foreach (var skippedFile in scanResult.SkippedFiles)
     {
-        foreach (var skippedFile in scanResult.SkippedFiles)
-        {
-            Console.WriteLine(
-                $"Skipped '{skippedFile.FilePath}': {skippedFile.SkippedReason}");
-        }
+        Console.WriteLine(
+            $"Skipped '{skippedFile.FilePath}': {skippedFile.SkippedReason}");
     }
 }
 
 if (isSuggest)
 {
-    var suggestionEngine = new SuggestionEngine(new SuggestionOptions
-    {
-        minimumConfidence = minimumConfidence
-    });
-    var suggestions = suggestionEngine
-        .Suggest(new ScanResult { Entries = allEntries, SkippedFiles = allSkippedFiles })
-        .Take(top ?? int.MaxValue)
-        .ToList();
+    var suggestions = service.Suggest(
+        scanResult,
+        new SuggestionOptions
+        {
+            minimumConfidence = minimumConfidence
+        },
+        top);
 
     renderer.RenderSuggestions(suggestions);
     if (isDelete || isDryRun)
@@ -93,15 +80,12 @@ var sortOptions = new SortOptions(
     sortKey is null || isDesc,
     top);
 
-var sorted = FileSorter.Sort(allEntries, sortOptions);
+var fileList = service.BuildFileList(allEntries, sortOptions);
 
-var grouped = handler.GroupByFolder(sorted).ToList();
-var displayedFiles = grouped.SelectMany(folder => folder).ToList();
-
-renderer.Render(grouped, sortOptions, allEntries.Count);
+renderer.Render(fileList.Folders, sortOptions, allEntries.Count);
 if (isDryRun || isDelete)
 {
-    deletionWorkflow.Execute(displayedFiles, isDryRun);
+    deletionWorkflow.Execute(fileList.DisplayedFiles, isDryRun);
 }
 
 Console.WriteLine(
