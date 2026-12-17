@@ -15,7 +15,13 @@ public class FileScanner : IFileScanner
         "$RECYCLE.BIN",
         "System Volume Information"
         };
-    public ScanResult Scan(string directoryPath, ScanOptions? scanOptions = null, CancellationToken cancellationToken = default)
+    public const int ProgressBatchSize = 100;
+
+    public ScanResult Scan(
+        string directoryPath,
+        ScanOptions? scanOptions = null,
+        CancellationToken cancellationToken = default,
+        IProgress<ScanProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(directoryPath);
         scanOptions ??= new ScanOptions();
@@ -62,6 +68,7 @@ public class FileScanner : IFileScanner
 
         List<FileEntry> fileEntries = new();
         List<SkippedFile> skippedFiles = new();
+        var filesSinceLastReport = 0;
 
         while (directoriesToScan.Count > 0)
         {
@@ -117,6 +124,15 @@ public class FileScanner : IFileScanner
 
                     continue;
                 }
+                finally
+                {
+                    filesSinceLastReport++;
+                    if (filesSinceLastReport >= ProgressBatchSize)
+                    {
+                        filesSinceLastReport = 0;
+                        progress?.Report(new ScanProgress(fileEntries.Count, skippedFiles.Count));
+                    }
+                }
             }
             foreach (var childDirectory in Directory.EnumerateDirectories(currentDirectory, "*", enumerateOptions))
             {
@@ -134,6 +150,7 @@ public class FileScanner : IFileScanner
                 scanResult.Entries = fileEntries;
                 scanResult.SkippedFiles = skippedFiles;
 
+                progress?.Report(new ScanProgress(fileEntries.Count, skippedFiles.Count));
 
                 return scanResult;
 

@@ -104,7 +104,11 @@ public class MainViewModelTests
             _result = result;
         }
 
-        public ScanResult Scan(string directoryPath, ScanOptions scanOptions, CancellationToken cancellationToken = default)
+        public ScanResult Scan(
+            string directoryPath,
+            ScanOptions scanOptions,
+            CancellationToken cancellationToken = default,
+            IProgress<ScanProgress>? progress = null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             CallCount++;
@@ -128,7 +132,11 @@ public class MainViewModelTests
 
         public void Release() => _release.Set();
 
-        public ScanResult Scan(string directoryPath, ScanOptions scanOptions, CancellationToken cancellationToken = default)
+        public ScanResult Scan(
+            string directoryPath,
+            ScanOptions scanOptions,
+            CancellationToken cancellationToken = default,
+            IProgress<ScanProgress>? progress = null)
         {
             if (Interlocked.Increment(ref _callCount) == 1)
             {

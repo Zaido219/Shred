@@ -87,6 +87,33 @@ public class ShredServiceTests
     }
 
     [Fact]
+    public void Scan_ForwardsProgressWithCumulativeCountsAcrossRoots()
+    {
+        var scanner = new FakeScanner(new Dictionary<string, ScanResult>
+        {
+            [@"C:\one"] = new ScanResult
+            {
+                Entries = [CreateEntry(@"C:\one\a.txt")],
+                SkippedFiles = [new SkippedFile { FilePath = @"C:\one\blocked.txt", SkippedReason = "UnauthorizedAccessException" }]
+            },
+            [@"C:\two"] = new ScanResult
+            {
+                Entries = [CreateEntry(@"C:\two\b.txt")],
+                SkippedFiles = [new SkippedFile { FilePath = @"C:\two\blocked.txt", SkippedReason = "UnauthorizedAccessException" }]
+            }
+        });
+        var reports = new List<ScanProgress>();
+        var progress = new SynchronousProgress<ScanProgress>(reports.Add);
+        var service = new ShredService(scanner);
+
+        service.Scan([@"C:\one", @"C:\two"], progress: progress);
+
+        Assert.Equal(new ScanProgress(1, 1), reports[0]);
+        Assert.Equal(new ScanProgress(2, 2), reports[^1]);
+        Assert.All(reports, report => Assert.True(report.ScannedFiles <= 2 && report.SkippedFiles <= 2));
+    }
+
+    [Fact]
     public void Scan_WhenCancelled_ThrowsOperationCanceled()
     {
         var service = new ShredService(new FakeScanner(new Dictionary<string, ScanResult>()));
@@ -110,6 +137,11 @@ public class ShredServiceTests
             time);
     }
 
+    private sealed class SynchronousProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
+    }
+
     private sealed class FakeScanner : IFileScanner
     {
         private readonly Dictionary<string, ScanResult> _resultsByRoot;
@@ -122,13 +154,19 @@ public class ShredServiceTests
             _resultsByRoot = resultsByRoot;
         }
 
-        public ScanResult Scan(string directoryPath, ScanOptions scanOptions, CancellationToken cancellationToken = default)
+        public ScanResult Scan(
+            string directoryPath,
+            ScanOptions scanOptions,
+            CancellationToken cancellationToken = default,
+            IProgress<ScanProgress>? progress = null)
         {
             VisitedRoots.Add(directoryPath);
             ReceivedOptions.Add(scanOptions);
-            return _resultsByRoot.TryGetValue(directoryPath, out var result)
-                ? result
+            var result = _resultsByRoot.TryGetValue(directoryPath, out var scanResult)
+                ? scanResult
                 : new ScanResult();
+            progress?.Report(new ScanProgress(result.Entries.Count, result.SkippedFiles.Count));
+            return result;
         }
     }
 }

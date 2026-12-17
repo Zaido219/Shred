@@ -231,6 +231,39 @@ public class FileScannerTests
         }
     }
 
+    [Fact]
+    public void Scan_ReportsProgressInBatchesRatherThanPerFile()
+    {
+        var root = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            for (var i = 0; i < 250; i++)
+            {
+                File.WriteAllText(Path.Combine(root.FullName, $"file_{i:000}.txt"), "x");
+            }
+
+            var reports = new List<ScanProgress>();
+            var progress = new SynchronousProgress<ScanProgress>(reports.Add);
+
+            var result = new FileScanner().Scan(root.FullName, progress: progress);
+
+            Assert.Equal(250, result.Entries.Count);
+            Assert.InRange(reports.Count, 2, 5);
+            Assert.Equal(new ScanProgress(250, 0), reports[^1]);
+            Assert.Equal(reports.OrderBy(report => report.ScannedFiles), reports);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    private sealed class SynchronousProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
+    }
+
     private static (DirectoryInfo Directory, string FilePath) CreateAttributedFile(
         string fileName,
         FileAttributes attribute)

@@ -20,20 +20,29 @@ public sealed class ShredService
     public ScanResult Scan(
         IEnumerable<string> roots,
         ScanOptions? scanOptions = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<ScanProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(roots);
         scanOptions ??= new ScanOptions();
 
         var result = new ScanResult();
+        var scannedBefore = 0;
+        var skippedBefore = 0;
         foreach (var root in roots)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            ScanResult rootResult = _scanner.Scan(root, scanOptions, cancellationToken);
+            var rootProgress = progress is null
+                ? null
+                : new OffsetProgress(progress, scannedBefore, skippedBefore);
+            ScanResult rootResult = _scanner.Scan(root, scanOptions, cancellationToken, rootProgress);
             result.Entries.AddRange(rootResult.Entries);
             result.SkippedFiles.AddRange(rootResult.SkippedFiles);
+            scannedBefore += rootResult.Entries.Count;
+            skippedBefore += rootResult.SkippedFiles.Count;
         }
 
+        progress?.Report(new ScanProgress(result.Entries.Count, result.SkippedFiles.Count));
         return result;
     }
 
@@ -59,5 +68,18 @@ public sealed class ShredService
         return top is int count
             ? suggestions.Take(count).ToList()
             : suggestions;
+    }
+
+    private sealed class OffsetProgress(
+        IProgress<ScanProgress> inner,
+        int scannedBefore,
+        int skippedBefore) : IProgress<ScanProgress>
+    {
+        public void Report(ScanProgress value)
+        {
+            inner.Report(new ScanProgress(
+                scannedBefore + value.ScannedFiles,
+                skippedBefore + value.SkippedFiles));
+        }
     }
 }

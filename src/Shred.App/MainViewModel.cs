@@ -45,10 +45,18 @@ public partial class MainViewModel : ObservableObject
 
         try
         {
+            var progress = new Progress<ScanProgress>(p =>
+            {
+                if (IsScanning)
+                    StatusText = $"Scanning... {p.ScannedFiles} files, skipped {p.SkippedFiles}";
+            });
             var roots = KnownFolders.GetDefaultRoots();
             var (scanResult, fileList) = await Task.Run(() =>
             {
-                var result = _shredService.Scan(roots, cancellationToken: cancellation.Token);
+                var result = _shredService.Scan(
+                    roots,
+                    cancellationToken: cancellation.Token,
+                    progress: progress);
                 var sortOptions = new SortOptions(SortKey.Touch, Descending: true, Top: null);
                 return (result, _shredService.BuildFileList(result.Entries, sortOptions));
             }, cancellation.Token);

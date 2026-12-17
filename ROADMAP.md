@@ -140,7 +140,7 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
   - [x] **T6.14** Add `FileRowViewModel` (name, folder, display size, display date). It's display-ready, so XAML does no formatting.
   - [x] **T6.15** Add a `ScanCommand` to `MainViewModel` that runs the real scan on the known folders and fills the list. Synchronous for now. Expect the window to freeze, which sets up the next task.
   - [x] **T6.16** Make the scan `async` on a background thread. Add `IsScanning` and disable the Scan button while it runs.
-  - [ ] **T6.17** Add cancellation (a Cancel button) and a status line ("Scanning...", "Scanned N files, skipped M").
+  - [x] **T6.17** Add cancellation (a Cancel button) and a status line ("Scanning...", "Scanned N files, skipped M").
   - [ ] **T6.18** Add `IProgress`-based progress, with updates batched so the UI isn't updated per file.
   - [ ] **T6.19** Add ViewModel tests with a fake scanner: rows are filled, `IsScanning` toggles, and cancel leaves the list sensible.
 
