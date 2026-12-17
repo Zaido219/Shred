@@ -18,6 +18,84 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task ChangingSortOptions_ReAppliesToLastScanResultWithoutRescanning()
+    {
+        var t1 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var t2 = t1.AddDays(1);
+        var t3 = t1.AddDays(2);
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\a\a.bin", 100, t3),
+                CreateEntry(@"C:\scan\b\b.bin", 200, t2),
+                CreateEntry(@"C:\scan\c\c.bin", 300, t1)
+            ]
+        };
+        var scanner = new FakeScanner(scanResult);
+        var viewModel = new MainViewModel(new ShredService(scanner));
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+        Assert.Equal(new[] { "a.bin", "b.bin", "c.bin" }, viewModel.Rows.Select(row => row.Name));
+        var callsAfterScan = scanner.CallCount;
+
+        viewModel.SelectedSortKey = SortKey.Size;
+        Assert.Equal(new[] { "c.bin", "b.bin", "a.bin" }, viewModel.Rows.Select(row => row.Name));
+        Assert.Equal(callsAfterScan, scanner.CallCount);
+
+        viewModel.IsDescending = false;
+        Assert.Equal(new[] { "a.bin", "b.bin", "c.bin" }, viewModel.Rows.Select(row => row.Name));
+
+        viewModel.TopNText = "2";
+        Assert.Equal(new[] { "a.bin", "b.bin" }, viewModel.Rows.Select(row => row.Name));
+        Assert.Equal(callsAfterScan, scanner.CallCount);
+    }
+
+    [Fact]
+    public async Task InvalidTopN_ShowsMessageAndKeepsRows()
+    {
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\a\a.bin", 100, DateTime.UnixEpoch),
+                CreateEntry(@"C:\scan\b\b.bin", 200, DateTime.UnixEpoch),
+                CreateEntry(@"C:\scan\c\c.bin", 300, DateTime.UnixEpoch)
+            ]
+        };
+        var scanner = new FakeScanner(scanResult);
+        var viewModel = new MainViewModel(new ShredService(scanner));
+        await viewModel.ScanCommand.ExecuteAsync(null);
+        var rowsBefore = viewModel.Rows.Select(row => row.Name).ToList();
+
+        viewModel.TopNText = "abc";
+        Assert.Equal("Top must be a positive whole number.", viewModel.StatusText);
+        Assert.Equal(rowsBefore, viewModel.Rows.Select(row => row.Name));
+
+        viewModel.TopNText = "0";
+        Assert.Equal("Top must be a positive whole number.", viewModel.StatusText);
+        Assert.Equal(rowsBefore, viewModel.Rows.Select(row => row.Name));
+
+        viewModel.TopNText = "2";
+        Assert.Equal("Scanned 3 files, skipped 0", viewModel.StatusText);
+        Assert.Equal(2, viewModel.Rows.Count);
+    }
+
+    [Fact]
+    public async Task InvalidTopN_BeforeScan_ShowsMessageAndDoesNotScan()
+    {
+        var scanner = new FakeScanner(new ScanResult());
+        var viewModel = new MainViewModel(new ShredService(scanner));
+        viewModel.TopNText = "-5";
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal("Top must be a positive whole number.", viewModel.StatusText);
+        Assert.Equal(0, scanner.CallCount);
+        Assert.Empty(viewModel.Rows);
+    }
+
+    [Fact]
     public async Task ScanCommand_FillsRowsAndStatusFromScannedEntries()
     {
         var timestamp = new DateTime(2026, 12, 17, 10, 30, 0, DateTimeKind.Utc);

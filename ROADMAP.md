@@ -145,7 +145,7 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
   - [x] **T6.19** Add ViewModel tests with a fake scanner: rows are filled, `IsScanning` toggles, and cancel leaves the list sensible.
 
 - **Step 4: Sort and filter controls**
-  - [ ] **T6.20** Bind a sort-key dropdown, a descending checkbox and a top-N box to ViewModel properties, matching the CLI flags and defaults.
+  - [x] **T6.20** Bind a sort-key dropdown, a descending checkbox and a top-N box to ViewModel properties, matching the CLI flags and defaults.
   - [ ] **T6.21** Re-apply sort/top to the last scan result without rescanning. Invalid top-N shows a message instead of crashing.
   - [ ] **T6.22** Add tests for the options-to-rows behavior.
 

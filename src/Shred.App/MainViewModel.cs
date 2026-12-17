@@ -10,6 +10,8 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly ShredService _shredService;
     private CancellationTokenSource? _scanCancellation;
+    private IReadOnlyList<FileEntry>? _lastScanEntries;
+    private string _lastScanSummary = string.Empty;
 
     public MainViewModel() : this(new ShredService())
     {
@@ -46,9 +48,18 @@ public partial class MainViewModel : ObservableObject
 
     private bool CanCancel() => IsScanning;
 
+    partial void OnSelectedSortKeyChanged(SortKey value) => ApplySort();
+
+    partial void OnIsDescendingChanged(bool value) => ApplySort();
+
+    partial void OnTopNTextChanged(string value) => ApplySort();
+
     [RelayCommand(CanExecute = nameof(CanScan))]
     private async Task Scan()
     {
+        if (!TryBuildSortOptions(out _))
+            return;
+
         IsScanning = true;
         StatusText = "Scanning...";
         using var cancellation = new CancellationTokenSource();
@@ -62,23 +73,20 @@ public partial class MainViewModel : ObservableObject
                     StatusText = $"Scanning... {p.ScannedFiles} files, skipped {p.SkippedFiles}";
             });
             var roots = KnownFolders.GetDefaultRoots();
-            var (scanResult, fileList) = await Task.Run(() =>
-            {
-                var result = _shredService.Scan(
+            var scanResult = await Task.Run(
+                () => _shredService.Scan(
                     roots,
                     cancellationToken: cancellation.Token,
-                    progress: progress);
-                var sortOptions = new SortOptions(SortKey.Touch, Descending: true, Top: null);
-                return (result, _shredService.BuildFileList(result.Entries, sortOptions));
-            }, cancellation.Token);
+                    progress: progress),
+                cancellation.Token);
 
-            Rows.Clear();
-            foreach (var file in fileList.DisplayedFiles)
+            _lastScanEntries = scanResult.Entries;
+            _lastScanSummary = $"Scanned {scanResult.Entries.Count} files, skipped {scanResult.SkippedCount}";
+            if (TryBuildSortOptions(out var sortOptions))
             {
-                Rows.Add(new FileRowViewModel(file));
+                FillRows(sortOptions);
+                StatusText = _lastScanSummary;
             }
-
-            StatusText = $"Scanned {scanResult.Entries.Count} files, skipped {scanResult.SkippedCount}";
         }
         catch (OperationCanceledException)
         {
@@ -95,5 +103,44 @@ public partial class MainViewModel : ObservableObject
     private void Cancel()
     {
         _scanCancellation?.Cancel();
+    }
+
+    private void ApplySort()
+    {
+        if (_lastScanEntries is null || IsScanning)
+            return;
+
+        if (!TryBuildSortOptions(out var sortOptions))
+            return;
+
+        FillRows(sortOptions);
+        StatusText = _lastScanSummary;
+    }
+
+    private bool TryBuildSortOptions(out SortOptions sortOptions)
+    {
+        sortOptions = new SortOptions(SelectedSortKey, IsDescending, null);
+
+        if (string.IsNullOrWhiteSpace(TopNText))
+            return true;
+
+        if (!int.TryParse(TopNText, out var top) || top <= 0)
+        {
+            StatusText = "Top must be a positive whole number.";
+            return false;
+        }
+
+        sortOptions = sortOptions with { Top = top };
+        return true;
+    }
+
+    private void FillRows(SortOptions sortOptions)
+    {
+        var fileList = _shredService.BuildFileList(_lastScanEntries!, sortOptions);
+        Rows.Clear();
+        foreach (var file in fileList.DisplayedFiles)
+        {
+            Rows.Add(new FileRowViewModel(file));
+        }
     }
 }
