@@ -6,11 +6,34 @@
         xmlns:local="clr-namespace:Shred.Wpf"
         mc:Ignorable="d"
         Title="Shred" Height="450" Width="800">
+    <Window.Resources>
+        <CollectionViewSource x:Key="GroupedFakeRows" Source="{Binding FakeRows}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Folder" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+    </Window.Resources>
     <Grid>
-        <ListView ItemsSource="{Binding FakeRows}"
+        <ListView ItemsSource="{Binding Source={StaticResource GroupedFakeRows}}"
                   Margin="8"
                   VirtualizingPanel.IsVirtualizing="True"
-                  VirtualizingPanel.VirtualizationMode="Recycling">
+                  VirtualizingPanel.VirtualizationMode="Recycling"
+                  VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                  ScrollViewer.CanContentScroll="True">
+            <ListView.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate>
+                            <Border Background="#EEEEEE" Padding="6,3" Margin="0,4,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                    <TextBlock Text="{Binding ItemCount, StringFormat=' ({0} files)'}" Foreground="#555555" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </ListView.GroupStyle>
             <ListView.View>
                 <GridView>
                     <GridViewColumn Header="Name" Width="300"

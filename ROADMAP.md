@@ -130,7 +130,7 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
 
 - **Step 2: Spike the grouped list (highest risk, time-boxed to one evening)**
   - [x] **T6.8** In `MainViewModel`, generate about 5,000 fake rows across about 200 folders. No Core and no real scan yet.
-  - [ ] **T6.9** Show them as a flat list (`ListView` bound to a collection). Check scrolling.
+  - [x] **T6.9** Show them as a flat list (`ListView` bound to a collection). Check scrolling.
   - [ ] **T6.10** Add grouping by folder with a group header showing the file count.
   - [ ] **T6.11** Check that virtualization still works while grouped. Scroll with 5,000 rows and watch for lag.
   - [ ] **T6.12** Write the result in `NEXT.md`: grouped list OK, or fall back to a flat list with header rows. Delete the fake data afterwards.
