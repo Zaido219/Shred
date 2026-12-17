@@ -17,7 +17,10 @@ public sealed class ShredService
         _fileHandler = fileHandler ?? new FileHandlerService();
     }
 
-    public ScanResult Scan(IEnumerable<string> roots, ScanOptions? scanOptions = null)
+    public ScanResult Scan(
+        IEnumerable<string> roots,
+        ScanOptions? scanOptions = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(roots);
         scanOptions ??= new ScanOptions();
@@ -25,7 +28,8 @@ public sealed class ShredService
         var result = new ScanResult();
         foreach (var root in roots)
         {
-            ScanResult rootResult = _scanner.Scan(root, scanOptions);
+            cancellationToken.ThrowIfCancellationRequested();
+            ScanResult rootResult = _scanner.Scan(root, scanOptions, cancellationToken);
             result.Entries.AddRange(rootResult.Entries);
             result.SkippedFiles.AddRange(rootResult.SkippedFiles);
         }

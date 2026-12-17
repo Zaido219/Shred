@@ -7,7 +7,7 @@ namespace Shred.App.Tests;
 public class MainViewModelTests
 {
     [Fact]
-    public async Task ScanCommand_FillsRowsFromScannedEntries()
+    public async Task ScanCommand_FillsRowsAndStatusFromScannedEntries()
     {
         var timestamp = new DateTime(2026, 12, 17, 10, 30, 0, DateTimeKind.Utc);
         var scanResult = new ScanResult
@@ -16,6 +16,10 @@ public class MainViewModelTests
             [
                 CreateEntry(@"C:\scan\one\report.pdf", 2048, timestamp),
                 CreateEntry(@"C:\scan\two\notes.txt", 512, timestamp)
+            ],
+            SkippedFiles =
+            [
+                new SkippedFile { FilePath = @"C:\scan\blocked.txt", SkippedReason = "UnauthorizedAccessException" }
             ]
         };
         var scanner = new FakeScanner(scanResult);
@@ -23,13 +27,14 @@ public class MainViewModelTests
 
         await viewModel.ScanCommand.ExecuteAsync(null);
 
+        Assert.Equal("Scanned 2 files, skipped 1", viewModel.StatusText);
         Assert.Equal(2, viewModel.Rows.Count);
         Assert.Contains(viewModel.Rows, row => row.Name == "report.pdf" && row.Folder == @"C:\scan\one" && row.DisplaySize == "2.00 KB" && row.DisplayDate == "2026-12-17");
         Assert.Contains(viewModel.Rows, row => row.Name == "notes.txt" && row.Folder == @"C:\scan\two" && row.DisplaySize == "512 B" && row.DisplayDate == "2026-12-17");
     }
 
     [Fact]
-    public async Task ScanCommand_SetsIsScanningAndDisablesCommandWhileRunning()
+    public async Task ScanCommand_SetsIsScanningAndStatusWhileRunning()
     {
         var scanResult = new ScanResult
         {
@@ -42,14 +47,42 @@ public class MainViewModelTests
         Assert.True(scanner.WaitUntilStarted(TimeSpan.FromSeconds(5)));
 
         Assert.True(viewModel.IsScanning);
+        Assert.Equal("Scanning...", viewModel.StatusText);
         Assert.False(viewModel.ScanCommand.CanExecute(null));
+        Assert.True(viewModel.CancelCommand.CanExecute(null));
 
         scanner.Release();
         await scanTask;
 
         Assert.False(viewModel.IsScanning);
+        Assert.Equal("Scanned 1 files, skipped 0", viewModel.StatusText);
         Assert.True(viewModel.ScanCommand.CanExecute(null));
+        Assert.False(viewModel.CancelCommand.CanExecute(null));
         Assert.Single(viewModel.Rows);
+    }
+
+    [Fact]
+    public async Task CancelCommand_CancelsScanAndLeavesRowsUntouched()
+    {
+        var scanResult = new ScanResult
+        {
+            Entries = [CreateEntry(@"C:\scan\one\report.pdf", 2048, DateTime.UnixEpoch)]
+        };
+        var scanner = new BlockingScanner(scanResult);
+        var viewModel = new MainViewModel(new ShredService(scanner));
+
+        Task scanTask = viewModel.ScanCommand.ExecuteAsync(null);
+        Assert.True(scanner.WaitUntilStarted(TimeSpan.FromSeconds(5)));
+        Assert.True(viewModel.CancelCommand.CanExecute(null));
+
+        viewModel.CancelCommand.Execute(null);
+        await scanTask;
+
+        Assert.False(viewModel.IsScanning);
+        Assert.Equal("Scan cancelled.", viewModel.StatusText);
+        Assert.Empty(viewModel.Rows);
+        Assert.True(viewModel.ScanCommand.CanExecute(null));
+        Assert.False(viewModel.CancelCommand.CanExecute(null));
     }
 
     private static FileEntry CreateEntry(string path, long sizeBytes, DateTime timestamp) => new(
@@ -71,8 +104,9 @@ public class MainViewModelTests
             _result = result;
         }
 
-        public ScanResult Scan(string directoryPath, ScanOptions scanOptions)
+        public ScanResult Scan(string directoryPath, ScanOptions scanOptions, CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             CallCount++;
             return CallCount == 1 ? _result : new ScanResult();
         }
@@ -94,12 +128,13 @@ public class MainViewModelTests
 
         public void Release() => _release.Set();
 
-        public ScanResult Scan(string directoryPath, ScanOptions scanOptions)
+        public ScanResult Scan(string directoryPath, ScanOptions scanOptions, CancellationToken cancellationToken = default)
         {
             if (Interlocked.Increment(ref _callCount) == 1)
             {
                 _started.Set();
-                _release.Wait();
+                _release.Wait(cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
                 return _result;
             }
 

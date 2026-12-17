@@ -86,6 +86,17 @@ public class ShredServiceTests
         Assert.Empty(highOnly);
     }
 
+    [Fact]
+    public void Scan_WhenCancelled_ThrowsOperationCanceled()
+    {
+        var service = new ShredService(new FakeScanner(new Dictionary<string, ScanResult>()));
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        Assert.ThrowsAny<OperationCanceledException>(
+            () => service.Scan([@"C:\one"], cancellationToken: cancellation.Token));
+    }
+
     private static FileEntry CreateEntry(string path, long sizeBytes = 0, DateTime? timestamp = null)
     {
         var time = timestamp ?? DateTime.UnixEpoch;
@@ -111,7 +122,7 @@ public class ShredServiceTests
             _resultsByRoot = resultsByRoot;
         }
 
-        public ScanResult Scan(string directoryPath, ScanOptions scanOptions)
+        public ScanResult Scan(string directoryPath, ScanOptions scanOptions, CancellationToken cancellationToken = default)
         {
             VisitedRoots.Add(directoryPath);
             ReceivedOptions.Add(scanOptions);

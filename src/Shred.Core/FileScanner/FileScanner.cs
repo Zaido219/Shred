@@ -15,10 +15,11 @@ public class FileScanner : IFileScanner
         "$RECYCLE.BIN",
         "System Volume Information"
         };
-    public ScanResult Scan(string directoryPath, ScanOptions? scanOptions = null)
+    public ScanResult Scan(string directoryPath, ScanOptions? scanOptions = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(directoryPath);
         scanOptions ??= new ScanOptions();
+        cancellationToken.ThrowIfCancellationRequested();
 
         FileAttributes rootAttributes;
         try
@@ -64,9 +65,11 @@ public class FileScanner : IFileScanner
 
         while (directoriesToScan.Count > 0)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var currentDirectory = directoriesToScan.Pop();
             foreach (var filePath in Directory.EnumerateFiles(currentDirectory, "*", enumerateOptions))
             {
+                cancellationToken.ThrowIfCancellationRequested();
 
                 FileEntry fileEntry;
                 try
@@ -117,6 +120,7 @@ public class FileScanner : IFileScanner
             }
             foreach (var childDirectory in Directory.EnumerateDirectories(currentDirectory, "*", enumerateOptions))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var directoryName = Path.GetFileName(childDirectory);
 
                 if (!IgnoreList.Contains(directoryName))

@@ -18,11 +18,18 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Button Content="Scan"
-                Command="{Binding ScanCommand}"
-                HorizontalAlignment="Left"
-                Margin="8,8,0,0"
-                Padding="16,4" />
+        <StackPanel Orientation="Horizontal" Margin="8,8,0,0">
+            <Button Content="Scan"
+                    Command="{Binding ScanCommand}"
+                    Padding="16,4" />
+            <Button Content="Cancel"
+                    Command="{Binding CancelCommand}"
+                    Margin="8,0,0,0"
+                    Padding="16,4" />
+            <TextBlock Text="{Binding StatusText}"
+                       VerticalAlignment="Center"
+                       Margin="12,0,0,0" />
+        </StackPanel>
         <ListView x:Name="FileList"
                   Grid.Row="1"
                   ItemsSource="{Binding Source={StaticResource GroupedRows}}"
