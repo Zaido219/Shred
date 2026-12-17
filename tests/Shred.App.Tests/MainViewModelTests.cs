@@ -52,6 +52,107 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task ChangingSortKeyAndDirection_ReAppliesEverySortKey()
+    {
+        var jan1 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntryWithDates(@"C:\scan\one\alpha.bin", 100, jan1, jan1.AddDays(3)),
+                CreateEntryWithDates(@"C:\scan\one\beta.txt", 300, jan1.AddDays(2), jan1),
+                CreateEntryWithDates(@"C:\scan\one\gamma.pdf", 200, jan1.AddDays(1), jan1.AddDays(1)),
+                CreateEntryWithDates(@"C:\scan\one\delta.txt", 400, jan1.AddDays(3), jan1)
+            ]
+        };
+        var scanner = new FakeScanner(scanResult);
+        var viewModel = new MainViewModel(new ShredService(scanner));
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+        Assert.Equal(
+            new[] { "alpha.bin", "delta.txt", "beta.txt", "gamma.pdf" },
+            viewModel.Rows.Select(row => row.Name));
+        var callsAfterScan = scanner.CallCount;
+
+        viewModel.SelectedSortKey = SortKey.Created;
+        Assert.Equal(
+            new[] { "delta.txt", "beta.txt", "gamma.pdf", "alpha.bin" },
+            viewModel.Rows.Select(row => row.Name));
+
+        viewModel.IsDescending = false;
+        Assert.Equal(
+            new[] { "alpha.bin", "gamma.pdf", "beta.txt", "delta.txt" },
+            viewModel.Rows.Select(row => row.Name));
+
+        viewModel.SelectedSortKey = SortKey.Type;
+        Assert.Equal(
+            new[] { "alpha.bin", "gamma.pdf", "beta.txt", "delta.txt" },
+            viewModel.Rows.Select(row => row.Name));
+
+        viewModel.IsDescending = true;
+        Assert.Equal(
+            new[] { "delta.txt", "beta.txt", "gamma.pdf", "alpha.bin" },
+            viewModel.Rows.Select(row => row.Name));
+
+        viewModel.SelectedSortKey = SortKey.Size;
+        Assert.Equal(
+            new[] { "delta.txt", "beta.txt", "gamma.pdf", "alpha.bin" },
+            viewModel.Rows.Select(row => row.Name));
+        Assert.Equal(callsAfterScan, scanner.CallCount);
+    }
+
+    [Fact]
+    public async Task TopNAppliesBeforeGroupingAndLimitsRowsOverall()
+    {
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\one\large.bin", 100, DateTime.UnixEpoch),
+                CreateEntry(@"C:\scan\one\small.bin", 10, DateTime.UnixEpoch),
+                CreateEntry(@"C:\scan\two\medium.bin", 50, DateTime.UnixEpoch)
+            ]
+        };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)));
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        viewModel.SelectedSortKey = SortKey.Size;
+        viewModel.TopNText = "2";
+
+        Assert.Equal(
+            new[] { "large.bin", "medium.bin" },
+            viewModel.Rows.Select(row => row.Name));
+        Assert.Equal(
+            new[] { @"C:\scan\one", @"C:\scan\two" },
+            viewModel.Rows.Select(row => row.Folder));
+    }
+
+    [Fact]
+    public async Task Scan_WithOptionsSelectedBeforeScanning_AppliesThemToInitialRows()
+    {
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\a\a.bin", 300, DateTime.UnixEpoch),
+                CreateEntry(@"C:\scan\b\b.bin", 100, DateTime.UnixEpoch),
+                CreateEntry(@"C:\scan\c\c.bin", 200, DateTime.UnixEpoch)
+            ]
+        };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)));
+        viewModel.SelectedSortKey = SortKey.Size;
+        viewModel.IsDescending = false;
+        viewModel.TopNText = "2";
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            new[] { "b.bin", "c.bin" },
+            viewModel.Rows.Select(row => row.Name));
+        Assert.Equal("Scanned 3 files, skipped 0", viewModel.StatusText);
+    }
+
+    [Fact]
     public async Task InvalidTopN_ShowsMessageAndKeepsRows()
     {
         var scanResult = new ScanResult
@@ -188,6 +289,19 @@ public class MainViewModelTests
         timestamp,
         timestamp,
         timestamp);
+
+    private static FileEntry CreateEntryWithDates(
+        string path,
+        long sizeBytes,
+        DateTime createdUtc,
+        DateTime touchedUtc) => new(
+        path,
+        Path.GetFileName(path),
+        Path.GetExtension(path),
+        sizeBytes,
+        createdUtc,
+        touchedUtc,
+        touchedUtc);
 
     private sealed class FakeScanner : IFileScanner
     {

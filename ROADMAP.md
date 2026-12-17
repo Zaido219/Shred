@@ -146,7 +146,7 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
 
 - **Step 4: Sort and filter controls**
   - [x] **T6.20** Bind a sort-key dropdown, a descending checkbox and a top-N box to ViewModel properties, matching the CLI flags and defaults.
-  - [ ] **T6.21** Re-apply sort/top to the last scan result without rescanning. Invalid top-N shows a message instead of crashing.
+  - [x] **T6.21** Re-apply sort/top to the last scan result without rescanning. Invalid top-N shows a message instead of crashing.
   - [ ] **T6.22** Add tests for the options-to-rows behavior.
 
 - **Step 5: Suggestions view**
