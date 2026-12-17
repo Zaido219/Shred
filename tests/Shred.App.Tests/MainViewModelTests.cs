@@ -7,6 +7,17 @@ namespace Shred.App.Tests;
 public class MainViewModelTests
 {
     [Fact]
+    public void SortAndTopOptions_DefaultToCliDefaults()
+    {
+        var viewModel = new MainViewModel(new ShredService());
+
+        Assert.Equal(Enum.GetValues<SortKey>(), viewModel.SortKeys);
+        Assert.Equal(SortKey.Touch, viewModel.SelectedSortKey);
+        Assert.True(viewModel.IsDescending);
+        Assert.Equal(string.Empty, viewModel.TopNText);
+    }
+
+    [Fact]
     public async Task ScanCommand_FillsRowsAndStatusFromScannedEntries()
     {
         var timestamp = new DateTime(2026, 12, 17, 10, 30, 0, DateTimeKind.Utc);

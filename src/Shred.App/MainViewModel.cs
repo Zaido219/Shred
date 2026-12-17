@@ -23,6 +23,17 @@ public partial class MainViewModel : ObservableObject
 
     public ObservableCollection<FileRowViewModel> Rows { get; } = [];
 
+    public IReadOnlyList<SortKey> SortKeys { get; } = Enum.GetValues<SortKey>();
+
+    [ObservableProperty]
+    private SortKey _selectedSortKey = SortKey.Touch;
+
+    [ObservableProperty]
+    private bool _isDescending = true;
+
+    [ObservableProperty]
+    private string _topNText = string.Empty;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
