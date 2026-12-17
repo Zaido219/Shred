@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -6,12 +7,15 @@ using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Shred.App;
+using Shred.Core.Models;
 using Shred.Wpf;
 
 namespace Shred.Wpf.Tests;
 
 public class MainWindowVirtualizationTests
 {
+    private const int FakeFolderCount = 200;
+    private const int FakeRowCount = 5_000;
     private const int MaxRealizedItems = 150;
 
     [Fact]
@@ -22,6 +26,9 @@ public class MainWindowVirtualizationTests
             var window = new MainWindow();
             try
             {
+                var viewModel = Assert.IsType<MainViewModel>(window.DataContext);
+                AddTestRows(viewModel);
+
                 window.Show();
                 PumpDispatcher();
                 window.UpdateLayout();
@@ -34,8 +41,8 @@ public class MainWindowVirtualizationTests
                     .Cast<CollectionViewGroup>()
                     .ToList();
 
-                Assert.Equal(MainViewModel.FakeFolderCount, groups.Count);
-                Assert.Equal(MainViewModel.FakeRowCount, groups.Sum(g => g.ItemCount));
+                Assert.Equal(FakeFolderCount, groups.Count);
+                Assert.Equal(FakeRowCount, groups.Sum(g => g.ItemCount));
                 Assert.All(groups, g => Assert.Equal(25, g.ItemCount));
 
                 var initialItems = GetVisualDescendants<ListViewItem>(listView).ToList();
@@ -55,7 +62,7 @@ public class MainWindowVirtualizationTests
                 Assert.InRange(endItems.Count, 1, MaxRealizedItems);
                 Assert.True(scrollViewer.VerticalOffset > 0);
                 Assert.Contains(endItems, item =>
-                    item.DataContext is FakeFileRow row &&
+                    item.DataContext is FileRowViewModel row &&
                     row.Folder == @"C:\Fake\Folder 200");
             }
             finally
@@ -63,6 +70,32 @@ public class MainWindowVirtualizationTests
                 window.Close();
             }
         });
+    }
+
+    private static void AddTestRows(MainViewModel viewModel)
+    {
+        var timestamp = DateTime.UnixEpoch;
+        for (var folderIndex = 0; folderIndex < FakeFolderCount; folderIndex++)
+        {
+            var folder = $@"C:\Fake\Folder {folderIndex + 1:000}";
+            var rowsInFolder = FakeRowCount / FakeFolderCount;
+            if (folderIndex < FakeRowCount % FakeFolderCount)
+                rowsInFolder++;
+
+            for (var fileIndex = 0; fileIndex < rowsInFolder; fileIndex++)
+            {
+                var path = Path.Combine(folder, $"file_{fileIndex + 1:000}.txt");
+                var entry = new FileEntry(
+                    path,
+                    Path.GetFileName(path),
+                    ".txt",
+                    1,
+                    timestamp,
+                    timestamp,
+                    timestamp);
+                viewModel.Rows.Add(new FileRowViewModel(entry));
+            }
+        }
     }
 
     private static IEnumerable<T> GetVisualDescendants<T>(DependencyObject root)
