@@ -14,7 +14,8 @@
         </CollectionViewSource>
     </Window.Resources>
     <Grid>
-        <ListView ItemsSource="{Binding Source={StaticResource GroupedFakeRows}}"
+        <ListView x:Name="FileList"
+                  ItemsSource="{Binding Source={StaticResource GroupedFakeRows}}"
                   Margin="8"
                   VirtualizingPanel.IsVirtualizing="True"
                   VirtualizingPanel.VirtualizationMode="Recycling"
