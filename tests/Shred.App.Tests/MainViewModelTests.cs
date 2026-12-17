@@ -62,7 +62,7 @@ public class MainViewModelTests
     }
 
     [Fact]
-    public async Task CancelCommand_CancelsScanAndLeavesRowsUntouched()
+    public async Task CancelCommand_CancelsScanAndLeavesExistingRowsUntouched()
     {
         var scanResult = new ScanResult
         {
@@ -70,9 +70,15 @@ public class MainViewModelTests
         };
         var scanner = new BlockingScanner(scanResult);
         var viewModel = new MainViewModel(new ShredService(scanner));
+        var existingRow = new FileRowViewModel(
+            CreateEntry(@"C:\scan\previous\existing.txt", 100, DateTime.UnixEpoch));
+        viewModel.Rows.Add(existingRow);
+        Assert.False(viewModel.IsScanning);
+        Assert.True(viewModel.ScanCommand.CanExecute(null));
 
         Task scanTask = viewModel.ScanCommand.ExecuteAsync(null);
         Assert.True(scanner.WaitUntilStarted(TimeSpan.FromSeconds(5)));
+        Assert.True(viewModel.IsScanning);
         Assert.True(viewModel.CancelCommand.CanExecute(null));
 
         viewModel.CancelCommand.Execute(null);
@@ -80,7 +86,7 @@ public class MainViewModelTests
 
         Assert.False(viewModel.IsScanning);
         Assert.Equal("Scan cancelled.", viewModel.StatusText);
-        Assert.Empty(viewModel.Rows);
+        Assert.Same(existingRow, Assert.Single(viewModel.Rows));
         Assert.True(viewModel.ScanCommand.CanExecute(null));
         Assert.False(viewModel.CancelCommand.CanExecute(null));
     }

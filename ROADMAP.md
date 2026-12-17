@@ -141,7 +141,7 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
   - [x] **T6.15** Add a `ScanCommand` to `MainViewModel` that runs the real scan on the known folders and fills the list. Synchronous for now. Expect the window to freeze, which sets up the next task.
   - [x] **T6.16** Make the scan `async` on a background thread. Add `IsScanning` and disable the Scan button while it runs.
   - [x] **T6.17** Add cancellation (a Cancel button) and a status line ("Scanning...", "Scanned N files, skipped M").
-  - [ ] **T6.18** Add `IProgress`-based progress, with updates batched so the UI isn't updated per file.
+  - [x] **T6.18** Add `IProgress`-based progress, with updates batched so the UI isn't updated per file.
   - [ ] **T6.19** Add ViewModel tests with a fake scanner: rows are filled, `IsScanning` toggles, and cancel leaves the list sensible.
 
 - **Step 4: Sort and filter controls**
