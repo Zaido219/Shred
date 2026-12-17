@@ -22,18 +22,35 @@ public partial class MainViewModel : ObservableObject
 
     public ObservableCollection<FileRowViewModel> Rows { get; } = [];
 
-    [RelayCommand]
-    private void Scan()
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
+    private bool _isScanning;
+
+    private bool CanScan() => !IsScanning;
+
+    [RelayCommand(CanExecute = nameof(CanScan))]
+    private async Task Scan()
     {
-        Rows.Clear();
-
-        var scanResult = _shredService.Scan(KnownFolders.GetDefaultRoots());
-        var sortOptions = new SortOptions(SortKey.Touch, Descending: true, Top: null);
-        var fileList = _shredService.BuildFileList(scanResult.Entries, sortOptions);
-
-        foreach (var file in fileList.DisplayedFiles)
+        IsScanning = true;
+        try
         {
-            Rows.Add(new FileRowViewModel(file));
+            var roots = KnownFolders.GetDefaultRoots();
+            var fileList = await Task.Run(() =>
+            {
+                var scanResult = _shredService.Scan(roots);
+                var sortOptions = new SortOptions(SortKey.Touch, Descending: true, Top: null);
+                return _shredService.BuildFileList(scanResult.Entries, sortOptions);
+            });
+
+            Rows.Clear();
+            foreach (var file in fileList.DisplayedFiles)
+            {
+                Rows.Add(new FileRowViewModel(file));
+            }
+        }
+        finally
+        {
+            IsScanning = false;
         }
     }
 }
