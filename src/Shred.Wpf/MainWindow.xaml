@@ -25,10 +25,10 @@
                     <GroupStyle.HeaderTemplate>
                         <DataTemplate>
                             <Border Background="#EEEEEE" Padding="6,3" Margin="0,4,0,0">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" />
-                                    <TextBlock Text="{Binding ItemCount, StringFormat=' ({0} files)'}" Foreground="#555555" />
-                                </StackPanel>
+                                <TextBlock>
+                                    <Run Text="{Binding Name, Mode=OneWay}" FontWeight="Bold" />
+                                    <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat=' ({0} files)'}" Foreground="#555555" />
+                                </TextBlock>
                             </Border>
                         </DataTemplate>
                     </GroupStyle.HeaderTemplate>
