@@ -7,15 +7,18 @@
         mc:Ignorable="d"
         Title="Shred" Height="450" Width="800">
     <Grid>
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Greeting}"
-                       FontSize="24"
-                       HorizontalAlignment="Center" />
-            <Button Content="Change greeting"
-                    Command="{Binding ChangeGreetingCommand}"
-                    Margin="0,16,0,0"
-                    Padding="12,4"
-                    HorizontalAlignment="Center" />
-        </StackPanel>
+        <ListView ItemsSource="{Binding FakeRows}"
+                  Margin="8"
+                  VirtualizingPanel.IsVirtualizing="True"
+                  VirtualizingPanel.VirtualizationMode="Recycling">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="Name" Width="300"
+                                    DisplayMemberBinding="{Binding Name}" />
+                    <GridViewColumn Header="Folder" Width="440"
+                                    DisplayMemberBinding="{Binding Folder}" />
+                </GridView>
+            </ListView.View>
+        </ListView>
     </Grid>
 </Window>
