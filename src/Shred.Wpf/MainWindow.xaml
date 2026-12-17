@@ -5,8 +5,17 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Shred.Wpf"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="Shred" Height="450" Width="800">
     <Grid>
-
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Greeting}"
+                       FontSize="24"
+                       HorizontalAlignment="Center" />
+            <Button Content="Change greeting"
+                    Command="{Binding ChangeGreetingCommand}"
+                    Margin="0,16,0,0"
+                    Padding="12,4"
+                    HorizontalAlignment="Center" />
+        </StackPanel>
     </Grid>
 </Window>
