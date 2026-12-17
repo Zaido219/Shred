@@ -136,8 +136,8 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
   - [x] **T6.12** Write the result in `NEXT.md`: grouped list OK, or fall back to a flat list with header rows. Delete the fake data afterwards.
 
 - **Step 3: Read-only scan**
-  - [ ] **T6.13** Find which steps the CLI does between "args" and "print" (scan, sort, top, group, suggest). Move any that aren't console I/O into a shared service in Core or `Shred.App`, and have the CLI call it too. All existing CLI tests must still pass.
-  - [ ] **T6.14** Add `FileRowViewModel` (name, folder, display size, display date). It's display-ready, so XAML does no formatting.
+  - [x] **T6.13** Find which steps the CLI does between "args" and "print" (scan, sort, top, group, suggest). Move any that aren't console I/O into a shared service in Core or `Shred.App`, and have the CLI call it too. All existing CLI tests must still pass.
+  - [x] **T6.14** Add `FileRowViewModel` (name, folder, display size, display date). It's display-ready, so XAML does no formatting.
   - [ ] **T6.15** Add a `ScanCommand` to `MainViewModel` that runs the real scan on the known folders and fills the list. Synchronous for now. Expect the window to freeze, which sets up the next task.
   - [ ] **T6.16** Make the scan `async` on a background thread. Add `IsScanning` and disable the Scan button while it runs.
   - [ ] **T6.17** Add cancellation (a Cancel button) and a status line ("Scanning...", "Scanned N files, skipped M").
