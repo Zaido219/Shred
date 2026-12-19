@@ -544,6 +544,64 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task DeleteCommand_WhenDryRunConfirmed_NeverCallsDeletionService()
+    {
+        var timestamp = DateTime.UnixEpoch;
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\one\a.bin", 100, timestamp),
+                CreateEntry(@"C:\scan\two\b.bin", 200, timestamp)
+            ]
+        };
+        var dialog = new FakeDialogService { ConfirmResult = true };
+        var deletionService = new FakeDeletionService();
+        var viewModel = new MainViewModel(
+            new ShredService(new FakeScanner(scanResult)),
+            dialog,
+            deletionService);
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        viewModel.IsDryRun = true;
+        viewModel.Rows.Single(row => row.Name == "a.bin").IsSelected = true;
+        viewModel.DeleteCommand.Execute(null);
+
+        Assert.Single(dialog.ConfirmCalls);
+        Assert.Equal(0, deletionService.CallCount);
+        Assert.Empty(deletionService.ReceivedFiles);
+        Assert.Equal(2, viewModel.Rows.Count);
+        var message = Assert.Single(dialog.Messages);
+        Assert.Contains("[DRY RUN]", message.Message);
+        Assert.Contains(@"C:\scan\one\a.bin", message.Message);
+    }
+
+    [Fact]
+    public async Task DeleteCommand_WhenDryRunCancelled_DoesNotShowResultOrDelete()
+    {
+        var timestamp = DateTime.UnixEpoch;
+        var scanResult = new ScanResult
+        {
+            Entries = [CreateEntry(@"C:\scan\one\a.bin", 100, timestamp)]
+        };
+        var dialog = new FakeDialogService { ConfirmResult = false };
+        var deletionService = new FakeDeletionService();
+        var viewModel = new MainViewModel(
+            new ShredService(new FakeScanner(scanResult)),
+            dialog,
+            deletionService);
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        viewModel.IsDryRun = true;
+        viewModel.Rows.Single().IsSelected = true;
+        viewModel.DeleteCommand.Execute(null);
+
+        Assert.Single(dialog.ConfirmCalls);
+        Assert.Equal(0, deletionService.CallCount);
+        Assert.Empty(dialog.Messages);
+    }
+
+    [Fact]
     public void SortAndTopOptions_DefaultToCliDefaults()
     {
         var viewModel = new MainViewModel(new ShredService());
@@ -552,6 +610,7 @@ public class MainViewModelTests
         Assert.Equal(SortKey.Touch, viewModel.SelectedSortKey);
         Assert.True(viewModel.IsDescending);
         Assert.Equal(string.Empty, viewModel.TopNText);
+        Assert.False(viewModel.IsDryRun);
     }
 
     [Fact]

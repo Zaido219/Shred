@@ -65,6 +65,9 @@ public partial class MainViewModel : ObservableObject
     private Confidence _selectedMinimumConfidence = Confidence.Medium;
 
     [ObservableProperty]
+    private bool _isDryRun;
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     private bool _isScanning;
@@ -214,6 +217,15 @@ public partial class MainViewModel : ObservableObject
 
         if (!_dialogService.Confirm("Confirm deletion", message))
             return;
+
+        if (IsDryRun)
+        {
+            _dialogService.ShowMessage(
+                "Dry run",
+                $"[DRY RUN] Would move {selectedRows.Count} files to the Recycle Bin:" +
+                $"{Environment.NewLine}{reviewList}");
+            return;
+        }
 
         var deletedRows = new List<FileRowViewModel>();
         var failures = new List<(FileRowViewModel Row, RecycleBinMoveResult Result)>();

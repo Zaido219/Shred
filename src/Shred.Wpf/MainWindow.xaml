@@ -121,6 +121,10 @@
                         Command="{Binding DeleteCommand}"
                         Margin="8,0,0,0"
                         Padding="8,2" />
+                <CheckBox Content="Dry run"
+                          IsChecked="{Binding IsDryRun}"
+                          VerticalAlignment="Center"
+                          Margin="12,0,0,0" />
             </StackPanel>
         </StackPanel>
         <ListView x:Name="FileList"
