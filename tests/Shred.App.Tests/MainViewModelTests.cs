@@ -602,6 +602,68 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task Scan_PopulatesSkippedFilesPanel()
+    {
+        var timestamp = DateTime.UnixEpoch;
+        var scanResult = new ScanResult
+        {
+            Entries = [CreateEntry(@"C:\scan\one\report.pdf", 2048, timestamp)],
+            SkippedFiles =
+            [
+                new SkippedFile
+                {
+                    FilePath = @"C:\scan\blocked.txt",
+                    SkippedReason = "UnauthorizedAccessException"
+                },
+                new SkippedFile
+                {
+                    FilePath = @"C:\scan\locked.txt",
+                    SkippedReason = "IOException"
+                }
+            ]
+        };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)));
+
+        Assert.False(viewModel.ShowSkippedFiles);
+        Assert.Equal(0, viewModel.SkippedCount);
+        Assert.False(viewModel.ShowSkippedPanel);
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, viewModel.SkippedCount);
+        Assert.Equal(
+            new[] { @"C:\scan\blocked.txt", @"C:\scan\locked.txt" },
+            viewModel.SkippedFiles.Select(file => file.FilePath));
+        Assert.Equal(
+            new[] { "UnauthorizedAccessException", "IOException" },
+            viewModel.SkippedFiles.Select(file => file.Reason));
+        Assert.False(viewModel.ShowSkippedPanel);
+
+        viewModel.ShowSkippedFiles = true;
+        Assert.True(viewModel.ShowSkippedPanel);
+
+        viewModel.ShowSkippedFiles = false;
+        Assert.False(viewModel.ShowSkippedPanel);
+    }
+
+    [Fact]
+    public async Task Scan_WithNoSkippedFiles_KeepsSkippedPanelHidden()
+    {
+        var scanResult = new ScanResult
+        {
+            Entries = [CreateEntry(@"C:\scan\one\report.pdf", 2048, DateTime.UnixEpoch)]
+        };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)));
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+        viewModel.ShowSkippedFiles = true;
+
+        Assert.Equal(0, viewModel.SkippedCount);
+        Assert.Empty(viewModel.SkippedFiles);
+        Assert.False(viewModel.ShowSkippedPanel);
+    }
+
+    [Fact]
     public void SortAndTopOptions_DefaultToCliDefaults()
     {
         var viewModel = new MainViewModel(new ShredService());

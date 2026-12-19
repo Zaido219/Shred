@@ -45,6 +45,8 @@ public partial class MainViewModel : ObservableObject
 
     public ObservableCollection<FileRowViewModel> Rows { get; } = [];
 
+    public ObservableCollection<SkippedFileViewModel> SkippedFiles { get; } = [];
+
     public IReadOnlyList<SortKey> SortKeys { get; } = Enum.GetValues<SortKey>();
 
     public IReadOnlyList<Confidence> ConfidenceLevels { get; } = Enum.GetValues<Confidence>();
@@ -66,6 +68,16 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isDryRun;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSkippedPanel))]
+    private bool _showSkippedFiles;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSkippedPanel))]
+    private int _skippedCount;
+
+    public bool ShowSkippedPanel => ShowSkippedFiles && SkippedCount > 0;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
@@ -149,6 +161,7 @@ public partial class MainViewModel : ObservableObject
 
             _lastScanResult = scanResult;
             _lastScanSummary = $"Scanned {scanResult.Entries.Count} files, skipped {scanResult.SkippedCount}";
+            ReplaceSkippedFiles(scanResult.SkippedFiles);
             if (TryBuildSortOptions(out var sortOptions))
             {
                 FillRows(sortOptions);
@@ -380,6 +393,17 @@ public partial class MainViewModel : ObservableObject
 
         var fileList = _shredService.BuildFileList(_lastScanResult!.Entries, sortOptions);
         ReplaceRows(fileList.DisplayedFiles.Select(file => new FileRowViewModel(file)));
+    }
+
+    private void ReplaceSkippedFiles(IEnumerable<SkippedFile> skippedFiles)
+    {
+        SkippedFiles.Clear();
+        foreach (var skippedFile in skippedFiles)
+        {
+            SkippedFiles.Add(new SkippedFileViewModel(skippedFile));
+        }
+
+        SkippedCount = SkippedFiles.Count;
     }
 
     private void ReplaceRows(IEnumerable<FileRowViewModel> newRows)
