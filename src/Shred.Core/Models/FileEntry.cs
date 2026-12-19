@@ -1,9 +1,4 @@
 namespace Shred.Core.Models;
-// A record is a C# type for plain data. You declare the fields once, 
-// and the compiler generates the constructor, read-only properties,
-//  and value-based equality (two entries with the same values count as equal). 
-// FileEntry is only a description of one file (path, size, dates), so it holds data and has no 
-// behavior beyond a few computed values.
 public sealed record FileEntry(
     string Path,
     string Name,
