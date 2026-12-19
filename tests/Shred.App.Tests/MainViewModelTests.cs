@@ -93,6 +93,44 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task SuggestMode_ShowsHeaderSummaryAndEmptyMessage()
+    {
+        var established = DateTime.UtcNow.AddDays(-60);
+        var recent = DateTime.UtcNow.AddDays(-1);
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\one.tmp", 1024, established),
+                CreateEntry(@"C:\scan\two.tmp", 2048, established),
+                CreateEntry(@"C:\scan\three.tmp", 3072, recent)
+            ]
+        };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)));
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+        viewModel.IsSuggestMode = true;
+
+        Assert.True(viewModel.ShowSuggestionHeader);
+        Assert.False(viewModel.ShowNoSuggestionsMessage);
+        Assert.Equal(
+            "3 suggestions (2 established, 1 recent), ~6.00 KB reclaimable",
+            viewModel.SuggestionHeaderText);
+
+        viewModel.SelectedMinimumConfidence = Confidence.High;
+        Assert.Empty(viewModel.Rows);
+        Assert.False(viewModel.ShowSuggestionHeader);
+        Assert.True(viewModel.ShowNoSuggestionsMessage);
+        Assert.Equal("Nothing to suggest.", viewModel.NoSuggestionsMessage);
+        Assert.Equal(string.Empty, viewModel.SuggestionHeaderText);
+
+        viewModel.IsSuggestMode = false;
+        Assert.False(viewModel.ShowSuggestionHeader);
+        Assert.False(viewModel.ShowNoSuggestionsMessage);
+        Assert.Equal(3, viewModel.Rows.Count);
+    }
+
+    [Fact]
     public void SortAndTopOptions_DefaultToCliDefaults()
     {
         var viewModel = new MainViewModel(new ShredService());

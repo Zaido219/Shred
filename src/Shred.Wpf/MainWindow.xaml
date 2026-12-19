@@ -94,6 +94,14 @@
             </WrapPanel>
             <TextBlock Text="{Binding StatusText}"
                        Margin="0,6,0,0" />
+            <TextBlock Text="{Binding SuggestionHeaderText}"
+                       Visibility="{Binding ShowSuggestionHeader, Converter={StaticResource BooleanToVisibilityConverter}}"
+                       FontWeight="SemiBold"
+                       Margin="0,6,0,0" />
+            <TextBlock Text="{Binding NoSuggestionsMessage}"
+                       Visibility="{Binding ShowNoSuggestionsMessage, Converter={StaticResource BooleanToVisibilityConverter}}"
+                       Foreground="#555555"
+                       Margin="0,6,0,0" />
         </StackPanel>
         <ListView x:Name="FileList"
                   Grid.Row="1"

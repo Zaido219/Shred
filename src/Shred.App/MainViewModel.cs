@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Shred.Core.Models;
 using Shred.Core.Services;
+using CultureInfo = System.Globalization.CultureInfo;
 
 namespace Shred.App;
 
@@ -51,6 +52,17 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _statusText = string.Empty;
+
+    [ObservableProperty]
+    private string _suggestionHeaderText = string.Empty;
+
+    [ObservableProperty]
+    private bool _showSuggestionHeader;
+
+    [ObservableProperty]
+    private bool _showNoSuggestionsMessage;
+
+    public string NoSuggestionsMessage { get; } = "Nothing to suggest.";
 
     private bool CanScan() => !IsScanning;
 
@@ -172,8 +184,33 @@ public partial class MainViewModel : ObservableObject
             {
                 Rows.Add(new FileRowViewModel(suggestion));
             }
+
+            if (suggestions.Count > 0)
+            {
+                int establishedCount = suggestions.Count(suggestion => suggestion.tier == Tier.Established);
+                int recentCount = suggestions.Count(suggestion => suggestion.tier == Tier.Recent);
+                decimal reclaimableBytes = suggestions.Sum(
+                    suggestion => (decimal)suggestion.FileEntry.SizeBytes);
+                SuggestionHeaderText =
+                    $"{suggestions.Count} suggestions " +
+                    $"({establishedCount} established, {recentCount} recent), " +
+                    $"~{FormatSize(reclaimableBytes)} reclaimable";
+                ShowSuggestionHeader = true;
+                ShowNoSuggestionsMessage = false;
+            }
+            else
+            {
+                SuggestionHeaderText = string.Empty;
+                ShowSuggestionHeader = false;
+                ShowNoSuggestionsMessage = true;
+            }
+
             return;
         }
+
+        SuggestionHeaderText = string.Empty;
+        ShowSuggestionHeader = false;
+        ShowNoSuggestionsMessage = false;
 
         var fileList = _shredService.BuildFileList(_lastScanResult!.Entries, sortOptions);
         Rows.Clear();
@@ -181,5 +218,16 @@ public partial class MainViewModel : ObservableObject
         {
             Rows.Add(new FileRowViewModel(file));
         }
+    }
+
+    private static string FormatSize(decimal sizeBytes)
+    {
+        if (sizeBytes < 1024)
+            return $"{sizeBytes.ToString("F0", CultureInfo.InvariantCulture)} B";
+        if (sizeBytes < 1024m * 1024m)
+            return $"{(sizeBytes / 1024m).ToString("F2", CultureInfo.InvariantCulture)} KB";
+        if (sizeBytes < 1024m * 1024m * 1024m)
+            return $"{(sizeBytes / (1024m * 1024m)).ToString("F2", CultureInfo.InvariantCulture)} MB";
+        return $"{(sizeBytes / (1024m * 1024m * 1024m)).ToString("F2", CultureInfo.InvariantCulture)} GB";
     }
 }
