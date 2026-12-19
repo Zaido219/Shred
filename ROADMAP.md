@@ -157,7 +157,7 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
 
 - **Step 6: Selection**
   - [x] **T6.27** Add `IsSelected` to the row ViewModel with a checkbox column, plus a `SelectedCount` and selected-size line.
-  - [ ] **T6.28** Track selection by full path, not by list position, so it survives re-sorting.
+  - [x] **T6.28** Track selection by full path, not by list position, so it survives re-sorting.
   - [ ] **T6.29** Add "select all / clear" and a per-section select-all for Established and Recent.
   - [ ] **T6.30** Add tests for selection that survives a re-sort.
 

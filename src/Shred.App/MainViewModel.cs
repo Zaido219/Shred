@@ -11,6 +11,7 @@ namespace Shred.App;
 public partial class MainViewModel : ObservableObject
 {
     private readonly ShredService _shredService;
+    private readonly HashSet<string> _selectedPaths = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _scanCancellation;
     private ScanResult? _lastScanResult;
     private string _lastScanSummary = string.Empty;
@@ -229,6 +230,7 @@ public partial class MainViewModel : ObservableObject
         Rows.Clear();
         foreach (var row in newRows)
         {
+            row.IsSelected = _selectedPaths.Contains(row.FullPath);
             row.PropertyChanged += OnRowPropertyChanged;
             Rows.Add(row);
         }
@@ -238,8 +240,17 @@ public partial class MainViewModel : ObservableObject
 
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(FileRowViewModel.IsSelected))
+        if (e.PropertyName == nameof(FileRowViewModel.IsSelected) && sender is FileRowViewModel row)
         {
+            if (row.IsSelected)
+            {
+                _selectedPaths.Add(row.FullPath);
+            }
+            else
+            {
+                _selectedPaths.Remove(row.FullPath);
+            }
+
             UpdateSelectionSummary();
         }
     }

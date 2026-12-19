@@ -231,6 +231,44 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task Selection_SurvivesReSortByFullPath()
+    {
+        var t1 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\a\a.bin", 100, t1),
+                CreateEntry(@"C:\scan\b\b.bin", 300, t1.AddDays(2)),
+                CreateEntry(@"C:\scan\c\c.bin", 200, t1.AddDays(1))
+            ]
+        };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)));
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        var selectedRow = viewModel.Rows.Single(row => row.Name == "a.bin");
+        selectedRow.IsSelected = true;
+        var selectedPath = selectedRow.FullPath;
+
+        viewModel.SelectedSortKey = SortKey.Size;
+
+        var reSortedRow = viewModel.Rows.Single(row => row.FullPath == selectedPath);
+        Assert.NotSame(selectedRow, reSortedRow);
+        Assert.True(reSortedRow.IsSelected);
+        Assert.Equal(1, viewModel.SelectedCount);
+        Assert.Equal("100 B", viewModel.SelectedSizeText);
+
+        viewModel.IsDescending = false;
+        Assert.True(viewModel.Rows.Single(row => row.FullPath == selectedPath).IsSelected);
+        Assert.Equal(1, viewModel.SelectedCount);
+
+        viewModel.Rows.Single(row => row.FullPath == selectedPath).IsSelected = false;
+        viewModel.SelectedSortKey = SortKey.Type;
+        Assert.False(viewModel.Rows.Single(row => row.FullPath == selectedPath).IsSelected);
+        Assert.Equal(0, viewModel.SelectedCount);
+    }
+
+    [Fact]
     public void SortAndTopOptions_DefaultToCliDefaults()
     {
         var viewModel = new MainViewModel(new ShredService());
