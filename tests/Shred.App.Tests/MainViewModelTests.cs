@@ -131,6 +131,71 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task SuggestMode_OrdersEstablishedBeforeRecentThenByScore()
+    {
+        var established = DateTime.UtcNow.AddDays(-60);
+        var recent = DateTime.UtcNow.AddDays(-1);
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\recent (1).tmp", 103, recent),
+                CreateEntry(@"C:\scan\old.exe", 101, established),
+                CreateEntry(@"C:\scan\old.tmp", 102, established),
+                CreateEntry(@"C:\scan\old (1).tmp", 104, established)
+            ]
+        };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)));
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+        viewModel.SelectedMinimumConfidence = Confidence.Low;
+        viewModel.IsSuggestMode = true;
+
+        Assert.Equal(
+            new[]
+            {
+                "old (1).tmp",
+                "old.tmp",
+                "old.exe",
+                "recent (1).tmp"
+            },
+            viewModel.Rows.Select(row => row.Name));
+        Assert.Equal(
+            new[] { "Established", "Established", "Established", "Recent" },
+            viewModel.Rows.Select(row => row.GroupName));
+        Assert.Equal(
+            new[] { Confidence.High, Confidence.Medium, Confidence.Low, Confidence.High },
+            viewModel.Rows.Select(row => row.Confidence!.Value));
+    }
+
+    [Fact]
+    public async Task SuggestMode_SummaryCountsAndSizeMatchDisplayedSuggestions()
+    {
+        var established = DateTime.UtcNow.AddDays(-60);
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\one.tmp", 4096, established),
+                CreateEntry(@"C:\scan\two (1).tmp", 8192, established),
+                CreateEntry(@"C:\scan\three.exe", 100, established)
+            ]
+        };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)));
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+        viewModel.IsSuggestMode = true;
+        viewModel.TopNText = "1";
+
+        Assert.Equal("1 suggestions (1 established, 0 recent), ~8.00 KB reclaimable", viewModel.SuggestionHeaderText);
+        Assert.Equal(new[] { "two (1).tmp" }, viewModel.Rows.Select(row => row.Name));
+
+        viewModel.TopNText = string.Empty;
+        Assert.Equal("2 suggestions (2 established, 0 recent), ~12.00 KB reclaimable", viewModel.SuggestionHeaderText);
+        Assert.Equal("8.00 KB", viewModel.Rows[0].DisplaySize);
+    }
+
+    [Fact]
     public void SortAndTopOptions_DefaultToCliDefaults()
     {
         var viewModel = new MainViewModel(new ShredService());

@@ -153,7 +153,7 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
   - [x] **T6.23** Add a "Suggest" mode/toggle with a min-confidence dropdown that uses the existing `SuggestionEngine`.
   - [x] **T6.24** Show Established and Recent as two labelled sections, with confidence and the reasons under each file.
   - [x] **T6.25** Show the header summary (`12 suggestions (9 established, 3 recent), ~1.8 GB reclaimable`) and a clear "nothing to suggest" message.
-  - [ ] **T6.26** Add tests: the tier order and the count/size summary.
+  - [x] **T6.26** Add tests: the tier order and the count/size summary.
 
 - **Step 6: Selection**
   - [ ] **T6.27** Add `IsSelected` to the row ViewModel with a checkbox column, plus a `SelectedCount` and selected-size line.
