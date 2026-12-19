@@ -34,6 +34,21 @@ public class FileRowViewModelTests
     }
 
     [Fact]
+    public void IsSelected_RaisesPropertyChanged()
+    {
+        var row = new FileRowViewModel(CreateFile(@"C:\files\report.pdf", 2048, DateTime.UnixEpoch));
+        var changedProperties = new List<string?>();
+        row.PropertyChanged += (_, e) => changedProperties.Add(e.PropertyName);
+
+        Assert.False(row.IsSelected);
+
+        row.IsSelected = true;
+
+        Assert.True(row.IsSelected);
+        Assert.Contains(nameof(FileRowViewModel.IsSelected), changedProperties);
+    }
+
+    [Fact]
     public void SuggestionConstructor_CopiesTierConfidenceAndReasons()
     {
         var file = CreateFile(@"C:\files\report (1).pdf", 2048, DateTime.UnixEpoch);

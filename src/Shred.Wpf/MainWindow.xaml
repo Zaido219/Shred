@@ -102,6 +102,12 @@
                        Visibility="{Binding ShowNoSuggestionsMessage, Converter={StaticResource BooleanToVisibilityConverter}}"
                        Foreground="#555555"
                        Margin="0,6,0,0" />
+            <TextBlock Margin="0,6,0,0">
+                <Run Text="Selected: " />
+                <Run Text="{Binding SelectedCount, Mode=OneWay}" />
+                <Run Text=" files, " />
+                <Run Text="{Binding SelectedSizeText, Mode=OneWay}" />
+            </TextBlock>
         </StackPanel>
         <ListView x:Name="FileList"
                   Grid.Row="1"
@@ -128,6 +134,15 @@
             </ListView.GroupStyle>
             <ListView.View>
                 <GridView>
+                    <GridViewColumn Width="32">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
                     <GridViewColumn Header="Name" Width="250"
                                     DisplayMemberBinding="{Binding Name}" />
                     <GridViewColumn Header="Folder" Width="280"

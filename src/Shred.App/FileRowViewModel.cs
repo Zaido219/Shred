@@ -1,14 +1,17 @@
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Shred.Core.Models;
 
 namespace Shred.App;
 
-public sealed class FileRowViewModel
+public partial class FileRowViewModel : ObservableObject
 {
     public FileRowViewModel(FileEntry file)
     {
         ArgumentNullException.ThrowIfNull(file);
 
+        FullPath = file.Path;
+        SizeBytes = file.SizeBytes;
         Name = file.Name;
         Folder = file.ParentFolder;
         DisplaySize = FormatSize(file.SizeBytes);
@@ -22,6 +25,8 @@ public sealed class FileRowViewModel
         ArgumentNullException.ThrowIfNull(suggestion.FileEntry);
 
         var file = suggestion.FileEntry;
+        FullPath = file.Path;
+        SizeBytes = file.SizeBytes;
         Name = file.Name;
         Folder = file.ParentFolder;
         DisplaySize = FormatSize(file.SizeBytes);
@@ -36,6 +41,8 @@ public sealed class FileRowViewModel
         GroupName = suggestion.tier.ToString();
     }
 
+    public string FullPath { get; }
+    public long SizeBytes { get; }
     public string Name { get; }
     public string Folder { get; }
     public string DisplaySize { get; }
@@ -47,6 +54,9 @@ public sealed class FileRowViewModel
     public IReadOnlyList<Reason> Reasons { get; } = [];
     public string ReasonsText { get; } = string.Empty;
     public bool HasReasons => Reasons.Count > 0;
+
+    [ObservableProperty]
+    private bool _isSelected;
 
     private static string FormatSize(long sizeBytes)
     {

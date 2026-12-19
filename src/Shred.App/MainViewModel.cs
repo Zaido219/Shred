@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Shred.Core.Models;
@@ -63,6 +64,12 @@ public partial class MainViewModel : ObservableObject
     private bool _showNoSuggestionsMessage;
 
     public string NoSuggestionsMessage { get; } = "Nothing to suggest.";
+
+    [ObservableProperty]
+    private int _selectedCount;
+
+    [ObservableProperty]
+    private string _selectedSizeText = "0 B";
 
     private bool CanScan() => !IsScanning;
 
@@ -179,11 +186,7 @@ public partial class MainViewModel : ObservableObject
                 minimumConfidence = SelectedMinimumConfidence
             };
             var suggestions = _shredService.Suggest(_lastScanResult!, suggestionOptions, sortOptions.Top);
-            Rows.Clear();
-            foreach (var suggestion in suggestions)
-            {
-                Rows.Add(new FileRowViewModel(suggestion));
-            }
+            ReplaceRows(suggestions.Select(suggestion => new FileRowViewModel(suggestion)));
 
             if (suggestions.Count > 0)
             {
@@ -213,11 +216,45 @@ public partial class MainViewModel : ObservableObject
         ShowNoSuggestionsMessage = false;
 
         var fileList = _shredService.BuildFileList(_lastScanResult!.Entries, sortOptions);
-        Rows.Clear();
-        foreach (var file in fileList.DisplayedFiles)
+        ReplaceRows(fileList.DisplayedFiles.Select(file => new FileRowViewModel(file)));
+    }
+
+    private void ReplaceRows(IEnumerable<FileRowViewModel> newRows)
+    {
+        foreach (var row in Rows)
         {
-            Rows.Add(new FileRowViewModel(file));
+            row.PropertyChanged -= OnRowPropertyChanged;
         }
+
+        Rows.Clear();
+        foreach (var row in newRows)
+        {
+            row.PropertyChanged += OnRowPropertyChanged;
+            Rows.Add(row);
+        }
+
+        UpdateSelectionSummary();
+    }
+
+    private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FileRowViewModel.IsSelected))
+        {
+            UpdateSelectionSummary();
+        }
+    }
+
+    private void UpdateSelectionSummary()
+    {
+        var selectedRows = Rows.Where(row => row.IsSelected).ToList();
+        SelectedCount = selectedRows.Count;
+        long selectedSizeBytes = 0;
+        foreach (var row in selectedRows)
+        {
+            selectedSizeBytes += row.SizeBytes;
+        }
+
+        SelectedSizeText = FormatSize(selectedSizeBytes);
     }
 
     private static string FormatSize(decimal sizeBytes)

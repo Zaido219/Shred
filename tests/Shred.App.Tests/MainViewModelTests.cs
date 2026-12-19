@@ -196,6 +196,41 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task SelectingRows_UpdatesSelectedCountAndSizeText()
+    {
+        var timestamp = DateTime.UnixEpoch;
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\one\a.bin", 1024, timestamp),
+                CreateEntry(@"C:\scan\two\b.bin", 2048, timestamp),
+                CreateEntry(@"C:\scan\three\c.bin", 512, timestamp)
+            ]
+        };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)));
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+        Assert.Equal(0, viewModel.SelectedCount);
+        Assert.Equal("0 B", viewModel.SelectedSizeText);
+
+        var rowA = viewModel.Rows.Single(row => row.Name == "a.bin");
+        var rowB = viewModel.Rows.Single(row => row.Name == "b.bin");
+
+        rowA.IsSelected = true;
+        Assert.Equal(1, viewModel.SelectedCount);
+        Assert.Equal("1.00 KB", viewModel.SelectedSizeText);
+
+        rowB.IsSelected = true;
+        Assert.Equal(2, viewModel.SelectedCount);
+        Assert.Equal("3.00 KB", viewModel.SelectedSizeText);
+
+        rowA.IsSelected = false;
+        Assert.Equal(1, viewModel.SelectedCount);
+        Assert.Equal("2.00 KB", viewModel.SelectedSizeText);
+    }
+
+    [Fact]
     public void SortAndTopOptions_DefaultToCliDefaults()
     {
         var viewModel = new MainViewModel(new ShredService());
