@@ -170,7 +170,7 @@ public partial class MainViewModel : ObservableObject
             Rows.Clear();
             foreach (var suggestion in suggestions)
             {
-                Rows.Add(new FileRowViewModel(suggestion.FileEntry));
+                Rows.Add(new FileRowViewModel(suggestion));
             }
             return;
         }

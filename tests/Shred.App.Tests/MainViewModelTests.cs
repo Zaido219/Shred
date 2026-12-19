@@ -57,6 +57,42 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task SuggestMode_ShowsEstablishedAndRecentSectionsWithConfidenceAndReasons()
+    {
+        var established = DateTime.UtcNow.AddDays(-60);
+        var recent = DateTime.UtcNow.AddDays(-1);
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\recent.tmp", 103, recent),
+                CreateEntry(@"C:\scan\established.tmp", 102, established)
+            ]
+        };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)));
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+        viewModel.IsSuggestMode = true;
+
+        Assert.Equal(
+            new[] { "established.tmp", "recent.tmp" },
+            viewModel.Rows.Select(row => row.Name));
+        Assert.Equal(
+            new[] { "Established", "Recent" },
+            viewModel.Rows.Select(row => row.GroupName));
+        Assert.Equal(
+            new[] { Tier.Established, Tier.Recent },
+            viewModel.Rows.Select(row => row.Tier!.Value));
+        Assert.All(viewModel.Rows, row =>
+        {
+            Assert.Equal(Confidence.Medium, row.Confidence!.Value);
+            Assert.Equal("Medium", row.DisplayConfidence);
+            Assert.True(row.HasReasons);
+            Assert.Contains("temporary", row.ReasonsText, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    [Fact]
     public void SortAndTopOptions_DefaultToCliDefaults()
     {
         var viewModel = new MainViewModel(new ShredService());

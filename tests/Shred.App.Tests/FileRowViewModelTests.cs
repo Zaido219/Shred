@@ -33,6 +33,35 @@ public class FileRowViewModelTests
         Assert.Equal(expected, row.DisplaySize);
     }
 
+    [Fact]
+    public void SuggestionConstructor_CopiesTierConfidenceAndReasons()
+    {
+        var file = CreateFile(@"C:\files\report (1).pdf", 2048, DateTime.UnixEpoch);
+        var suggestion = new Suggestion(file)
+        {
+            tier = Tier.Recent,
+            confidence = Confidence.High,
+            Reasons =
+            [
+                new Reason { RuleId = "copy-name", Text = "Copy-named file", Weight = 2 },
+                new Reason { RuleId = "duplicate", Text = "Exact duplicate", Weight = 3 }
+            ]
+        };
+
+        var row = new FileRowViewModel(suggestion);
+
+        Assert.Equal("report (1).pdf", row.Name);
+        Assert.Equal(@"C:\files", row.Folder);
+        Assert.Equal(Tier.Recent, row.Tier);
+        Assert.Equal("Recent", row.GroupName);
+        Assert.Equal(Confidence.High, row.Confidence);
+        Assert.Equal("High", row.DisplayConfidence);
+        Assert.True(row.HasReasons);
+        Assert.Equal(new[] { "copy-name", "duplicate" }, row.Reasons.Select(reason => reason.RuleId));
+        Assert.Contains("Copy-named file", row.ReasonsText);
+        Assert.Contains("Exact duplicate", row.ReasonsText);
+    }
+
     private static FileEntry CreateFile(string path, long sizeBytes, DateTime modifiedUtc) => new(
         path,
         Path.GetFileName(path),
