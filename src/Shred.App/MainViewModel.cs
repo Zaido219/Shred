@@ -12,6 +12,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly ShredService _shredService;
     private readonly HashSet<string> _selectedPaths = new(StringComparer.OrdinalIgnoreCase);
+    private bool _suppressSelectionUpdates;
     private CancellationTokenSource? _scanCancellation;
     private ScanResult? _lastScanResult;
     private string _lastScanSummary = string.Empty;
@@ -149,6 +150,75 @@ public partial class MainViewModel : ObservableObject
         _scanCancellation?.Cancel();
     }
 
+    [RelayCommand]
+    private void SelectAll()
+    {
+        SetRowsSelected(Rows, true);
+    }
+
+    [RelayCommand]
+    private void ClearSelection()
+    {
+        _suppressSelectionUpdates = true;
+        try
+        {
+            foreach (var row in Rows)
+            {
+                row.IsSelected = false;
+            }
+
+            _selectedPaths.Clear();
+        }
+        finally
+        {
+            _suppressSelectionUpdates = false;
+        }
+
+        UpdateSelectionSummary();
+    }
+
+    [RelayCommand]
+    private void SelectSection(object? section)
+    {
+        if (section is Tier tier)
+        {
+            SetRowsSelected(Rows.Where(row => row.Tier == tier), true);
+            return;
+        }
+
+        if (section is string name
+            && Enum.TryParse<Tier>(name, ignoreCase: true, out var parsed))
+        {
+            SetRowsSelected(Rows.Where(row => row.Tier == parsed), true);
+        }
+    }
+
+    private void SetRowsSelected(IEnumerable<FileRowViewModel> rows, bool isSelected)
+    {
+        _suppressSelectionUpdates = true;
+        try
+        {
+            foreach (var row in rows)
+            {
+                row.IsSelected = isSelected;
+                if (isSelected)
+                {
+                    _selectedPaths.Add(row.FullPath);
+                }
+                else
+                {
+                    _selectedPaths.Remove(row.FullPath);
+                }
+            }
+        }
+        finally
+        {
+            _suppressSelectionUpdates = false;
+        }
+
+        UpdateSelectionSummary();
+    }
+
     private void ApplySort()
     {
         if (_lastScanResult is null || IsScanning)
@@ -251,7 +321,10 @@ public partial class MainViewModel : ObservableObject
                 _selectedPaths.Remove(row.FullPath);
             }
 
-            UpdateSelectionSummary();
+            if (!_suppressSelectionUpdates)
+            {
+                UpdateSelectionSummary();
+            }
         }
     }
 

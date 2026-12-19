@@ -269,6 +269,52 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task SelectionCommands_SelectAllClearAndPerSection()
+    {
+        var established = DateTime.UtcNow.AddDays(-60);
+        var recent = DateTime.UtcNow.AddDays(-1);
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\a.tmp", 1024, established),
+                CreateEntry(@"C:\scan\b.tmp", 2048, established),
+                CreateEntry(@"C:\scan\c.tmp", 3072, recent)
+            ]
+        };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)));
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        viewModel.SelectAllCommand.Execute(null);
+        Assert.Equal(3, viewModel.SelectedCount);
+        Assert.All(viewModel.Rows, row => Assert.True(row.IsSelected));
+        Assert.Equal("6.00 KB", viewModel.SelectedSizeText);
+
+        viewModel.ClearSelectionCommand.Execute(null);
+        Assert.Equal(0, viewModel.SelectedCount);
+        Assert.All(viewModel.Rows, row => Assert.False(row.IsSelected));
+        Assert.Equal("0 B", viewModel.SelectedSizeText);
+
+        viewModel.IsSuggestMode = true;
+        viewModel.SelectSectionCommand.Execute(Tier.Established);
+        Assert.Equal(2, viewModel.SelectedCount);
+        Assert.All(
+            viewModel.Rows.Where(row => row.Tier == Tier.Established),
+            row => Assert.True(row.IsSelected));
+        Assert.All(
+            viewModel.Rows.Where(row => row.Tier == Tier.Recent),
+            row => Assert.False(row.IsSelected));
+        Assert.Equal("3.00 KB", viewModel.SelectedSizeText);
+
+        viewModel.SelectSectionCommand.Execute("Recent");
+        Assert.Equal(3, viewModel.SelectedCount);
+        Assert.Equal("6.00 KB", viewModel.SelectedSizeText);
+
+        viewModel.ClearSelectionCommand.Execute(null);
+        Assert.Equal(0, viewModel.SelectedCount);
+    }
+
+    [Fact]
     public void SortAndTopOptions_DefaultToCliDefaults()
     {
         var viewModel = new MainViewModel(new ShredService());

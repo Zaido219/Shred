@@ -102,12 +102,22 @@
                        Visibility="{Binding ShowNoSuggestionsMessage, Converter={StaticResource BooleanToVisibilityConverter}}"
                        Foreground="#555555"
                        Margin="0,6,0,0" />
-            <TextBlock Margin="0,6,0,0">
-                <Run Text="Selected: " />
-                <Run Text="{Binding SelectedCount, Mode=OneWay}" />
-                <Run Text=" files, " />
-                <Run Text="{Binding SelectedSizeText, Mode=OneWay}" />
-            </TextBlock>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <TextBlock VerticalAlignment="Center">
+                    <Run Text="Selected: " />
+                    <Run Text="{Binding SelectedCount, Mode=OneWay}" />
+                    <Run Text=" files, " />
+                    <Run Text="{Binding SelectedSizeText, Mode=OneWay}" />
+                </TextBlock>
+                <Button Content="Select all"
+                        Command="{Binding SelectAllCommand}"
+                        Margin="16,0,0,0"
+                        Padding="8,2" />
+                <Button Content="Clear"
+                        Command="{Binding ClearSelectionCommand}"
+                        Margin="8,0,0,0"
+                        Padding="8,2" />
+            </StackPanel>
         </StackPanel>
         <ListView x:Name="FileList"
                   Grid.Row="1"
@@ -123,10 +133,18 @@
                     <GroupStyle.HeaderTemplate>
                         <DataTemplate>
                             <Border Background="#EEEEEE" Padding="6,3" Margin="0,4,0,0">
-                                <TextBlock>
-                                    <Run Text="{Binding Name, Mode=OneWay}" FontWeight="Bold" />
-                                    <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat=' ({0} files)'}" Foreground="#555555" />
-                                </TextBlock>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right"
+                                            Content="Select all"
+                                            Command="{Binding DataContext.SelectSectionCommand, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
+                                            CommandParameter="{Binding Name}"
+                                            Visibility="{Binding DataContext.IsSuggestMode, RelativeSource={RelativeSource AncestorType={x:Type Window}}, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                            Padding="6,1" />
+                                    <TextBlock VerticalAlignment="Center">
+                                        <Run Text="{Binding Name, Mode=OneWay}" FontWeight="Bold" />
+                                        <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat=' ({0} files)'}" Foreground="#555555" />
+                                    </TextBlock>
+                                </DockPanel>
                             </Border>
                         </DataTemplate>
                     </GroupStyle.HeaderTemplate>
