@@ -172,7 +172,7 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
 - **Step 8: Finish**
   - [x] **T6.37** Add a skipped-files panel (the GUI equivalent of `--verbose`).
   - [x] **T6.38** Run it on your real folders. Test deleting disposable files, confirm they land in the Recycle Bin and can be restored, and check that dry-run leaves them alone.
-  - [ ] **T6.39** Update the README (project structure now has App and Wpf, how to run the GUI, screenshots) and note anything noisy in `NEXT.md`.
+  - [x] **T6.39** Update the README (project structure now has App and Wpf, how to run the GUI, screenshots) and note anything noisy in `NEXT.md`.
 
 **Done when:** `dotnet run --project src/Shred.Wpf` opens a window where you can scan, sort, view suggestions, select files, and send them to the Recycle Bin after an explicit confirmation (or dry-run it), without the UI freezing. `Shred.App` has no WPF reference, and its tests pass.
 
