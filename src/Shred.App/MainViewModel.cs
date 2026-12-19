@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Shred.Core.DeletionHandler;
 using Shred.Core.Models;
 using Shred.Core.Services;
 using CultureInfo = System.Globalization.CultureInfo;
@@ -12,6 +13,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly ShredService _shredService;
     private readonly IDialogService _dialogService;
+    private readonly IDeletionService _deletionService;
     private readonly HashSet<string> _selectedPaths = new(StringComparer.OrdinalIgnoreCase);
     private bool _suppressSelectionUpdates;
     private CancellationTokenSource? _scanCancellation;
@@ -22,16 +24,23 @@ public partial class MainViewModel : ObservableObject
     {
     }
 
-    public MainViewModel(IDialogService dialogService)
-        : this(new ShredService(), dialogService ?? throw new ArgumentNullException(nameof(dialogService)))
+    public MainViewModel(IDialogService dialogService, IDeletionService? deletionService = null)
+        : this(
+            new ShredService(),
+            dialogService ?? throw new ArgumentNullException(nameof(dialogService)),
+            deletionService)
     {
     }
 
-    public MainViewModel(ShredService shredService, IDialogService? dialogService = null)
+    public MainViewModel(
+        ShredService shredService,
+        IDialogService? dialogService = null,
+        IDeletionService? deletionService = null)
     {
         ArgumentNullException.ThrowIfNull(shredService);
         _shredService = shredService;
         _dialogService = dialogService ?? NullDialogService.Instance;
+        _deletionService = deletionService ?? new DeletionService();
     }
 
     public ObservableCollection<FileRowViewModel> Rows { get; } = [];
@@ -203,7 +212,13 @@ public partial class MainViewModel : ObservableObject
             $"Selected: {selectedRows.Count} files, {SelectedSizeText}{Environment.NewLine}{Environment.NewLine}" +
             "Send these files to the Recycle Bin?";
 
-        _dialogService.Confirm("Confirm deletion", message);
+        if (!_dialogService.Confirm("Confirm deletion", message))
+            return;
+
+        foreach (var row in selectedRows)
+        {
+            _ = _deletionService.SoftDelete(row.FileEntry);
+        }
     }
 
     [RelayCommand]

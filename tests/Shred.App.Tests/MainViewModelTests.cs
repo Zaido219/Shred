@@ -398,6 +398,63 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task DeleteCommand_WhenConfirmed_CallsDeletionServiceForSelectedRows()
+    {
+        var timestamp = DateTime.UnixEpoch;
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\one\a.bin", 100, timestamp),
+                CreateEntry(@"C:\scan\two\b.bin", 200, timestamp),
+                CreateEntry(@"C:\scan\three\c.bin", 300, timestamp)
+            ]
+        };
+        var dialog = new FakeDialogService { ConfirmResult = true };
+        var deletionService = new FakeDeletionService();
+        var viewModel = new MainViewModel(
+            new ShredService(new FakeScanner(scanResult)),
+            dialog,
+            deletionService);
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        viewModel.Rows.Single(row => row.Name == "a.bin").IsSelected = true;
+        viewModel.Rows.Single(row => row.Name == "c.bin").IsSelected = true;
+        viewModel.DeleteCommand.Execute(null);
+
+        Assert.Single(dialog.ConfirmCalls);
+        Assert.Equal(2, deletionService.CallCount);
+        Assert.Equal(
+            new[] { @"C:\scan\one\a.bin", @"C:\scan\three\c.bin" },
+            deletionService.ReceivedFiles.Select(file => file.Path));
+        Assert.DoesNotContain(@"C:\scan\two\b.bin", deletionService.ReceivedFiles.Select(file => file.Path));
+    }
+
+    [Fact]
+    public async Task DeleteCommand_WhenCancelled_DoesNotCallDeletionService()
+    {
+        var timestamp = DateTime.UnixEpoch;
+        var scanResult = new ScanResult
+        {
+            Entries = [CreateEntry(@"C:\scan\one\a.bin", 100, timestamp)]
+        };
+        var dialog = new FakeDialogService { ConfirmResult = false };
+        var deletionService = new FakeDeletionService();
+        var viewModel = new MainViewModel(
+            new ShredService(new FakeScanner(scanResult)),
+            dialog,
+            deletionService);
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        viewModel.Rows.Single().IsSelected = true;
+        viewModel.DeleteCommand.Execute(null);
+
+        Assert.Single(dialog.ConfirmCalls);
+        Assert.Equal(0, deletionService.CallCount);
+        Assert.Empty(deletionService.ReceivedFiles);
+    }
+
+    [Fact]
     public void SortAndTopOptions_DefaultToCliDefaults()
     {
         var viewModel = new MainViewModel(new ShredService());

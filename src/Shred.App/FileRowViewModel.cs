@@ -10,6 +10,7 @@ public partial class FileRowViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(file);
 
+        FileEntry = file;
         FullPath = file.Path;
         SizeBytes = file.SizeBytes;
         Name = file.Name;
@@ -25,6 +26,7 @@ public partial class FileRowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(suggestion.FileEntry);
 
         var file = suggestion.FileEntry;
+        FileEntry = file;
         FullPath = file.Path;
         SizeBytes = file.SizeBytes;
         Name = file.Name;
@@ -41,6 +43,7 @@ public partial class FileRowViewModel : ObservableObject
         GroupName = suggestion.tier.ToString();
     }
 
+    public FileEntry FileEntry { get; }
     public string FullPath { get; }
     public long SizeBytes { get; }
     public string Name { get; }
