@@ -11,6 +11,7 @@ namespace Shred.App;
 public partial class MainViewModel : ObservableObject
 {
     private readonly ShredService _shredService;
+    private readonly IDialogService _dialogService;
     private readonly HashSet<string> _selectedPaths = new(StringComparer.OrdinalIgnoreCase);
     private bool _suppressSelectionUpdates;
     private CancellationTokenSource? _scanCancellation;
@@ -21,10 +22,16 @@ public partial class MainViewModel : ObservableObject
     {
     }
 
-    public MainViewModel(ShredService shredService)
+    public MainViewModel(IDialogService dialogService)
+        : this(new ShredService(), dialogService ?? throw new ArgumentNullException(nameof(dialogService)))
+    {
+    }
+
+    public MainViewModel(ShredService shredService, IDialogService? dialogService = null)
     {
         ArgumentNullException.ThrowIfNull(shredService);
         _shredService = shredService;
+        _dialogService = dialogService ?? NullDialogService.Instance;
     }
 
     public ObservableCollection<FileRowViewModel> Rows { get; } = [];
@@ -68,6 +75,7 @@ public partial class MainViewModel : ObservableObject
     public string NoSuggestionsMessage { get; } = "Nothing to suggest.";
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
     private int _selectedCount;
 
     [ObservableProperty]
@@ -76,6 +84,8 @@ public partial class MainViewModel : ObservableObject
     private bool CanScan() => !IsScanning;
 
     private bool CanCancel() => IsScanning;
+
+    private bool CanDelete() => SelectedCount > 0;
 
     partial void OnSelectedSortKeyChanged(SortKey value)
     {
@@ -175,6 +185,25 @@ public partial class MainViewModel : ObservableObject
         }
 
         UpdateSelectionSummary();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private void Delete()
+    {
+        var selectedRows = Rows.Where(row => row.IsSelected).ToList();
+        if (selectedRows.Count == 0)
+            return;
+
+        string reviewList = string.Join(
+            Environment.NewLine,
+            selectedRows.Select(row => $"{row.DisplaySize}  {row.FullPath}"));
+        string message =
+            $"Review the files selected for deletion:{Environment.NewLine}{Environment.NewLine}" +
+            $"{reviewList}{Environment.NewLine}{Environment.NewLine}" +
+            $"Selected: {selectedRows.Count} files, {SelectedSizeText}{Environment.NewLine}{Environment.NewLine}" +
+            "Send these files to the Recycle Bin?";
+
+        _dialogService.Confirm("Confirm deletion", message);
     }
 
     [RelayCommand]
@@ -350,5 +379,16 @@ public partial class MainViewModel : ObservableObject
         if (sizeBytes < 1024m * 1024m * 1024m)
             return $"{(sizeBytes / (1024m * 1024m)).ToString("F2", CultureInfo.InvariantCulture)} MB";
         return $"{(sizeBytes / (1024m * 1024m * 1024m)).ToString("F2", CultureInfo.InvariantCulture)} GB";
+    }
+
+    private sealed class NullDialogService : IDialogService
+    {
+        public static NullDialogService Instance { get; } = new();
+
+        public bool Confirm(string title, string message) => false;
+
+        public void ShowMessage(string title, string message)
+        {
+        }
     }
 }

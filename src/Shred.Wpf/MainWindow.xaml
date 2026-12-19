@@ -117,6 +117,10 @@
                         Command="{Binding ClearSelectionCommand}"
                         Margin="8,0,0,0"
                         Padding="8,2" />
+                <Button Content="Delete..."
+                        Command="{Binding DeleteCommand}"
+                        Margin="8,0,0,0"
+                        Padding="8,2" />
             </StackPanel>
         </StackPanel>
         <ListView x:Name="FileList"

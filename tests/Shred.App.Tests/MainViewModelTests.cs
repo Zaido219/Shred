@@ -360,6 +360,44 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task DeleteCommand_IsEnabledOnlyWithSelectionAndShowsReviewList()
+    {
+        var timestamp = DateTime.UnixEpoch;
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\one\a.bin", 1024, timestamp),
+                CreateEntry(@"C:\scan\two\b.bin", 2048, timestamp)
+            ]
+        };
+        var dialog = new FakeDialogService { ConfirmResult = false };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)), dialog);
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        Assert.False(viewModel.DeleteCommand.CanExecute(null));
+
+        var rowA = viewModel.Rows.Single(row => row.Name == "a.bin");
+        var rowB = viewModel.Rows.Single(row => row.Name == "b.bin");
+        rowA.IsSelected = true;
+        Assert.True(viewModel.DeleteCommand.CanExecute(null));
+
+        rowB.IsSelected = true;
+        viewModel.DeleteCommand.Execute(null);
+
+        var call = Assert.Single(dialog.ConfirmCalls);
+        Assert.Equal("Confirm deletion", call.Title);
+        Assert.Contains(@"C:\scan\one\a.bin", call.Message);
+        Assert.Contains(@"C:\scan\two\b.bin", call.Message);
+        Assert.Contains("Selected: 2 files, 3.00 KB", call.Message);
+        Assert.Empty(dialog.Messages);
+
+        rowA.IsSelected = false;
+        rowB.IsSelected = false;
+        Assert.False(viewModel.DeleteCommand.CanExecute(null));
+    }
+
+    [Fact]
     public void SortAndTopOptions_DefaultToCliDefaults()
     {
         var viewModel = new MainViewModel(new ShredService());
