@@ -165,8 +165,8 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
   - [x] **T6.31** Define `IDialogService` in `Shred.App` (confirm, show message). Implement it in `Shred.Wpf`, and add a fake one for tests.
   - [x] **T6.32** Add `DeleteCommand`, enabled only when something is selected. It shows the review list and asks for explicit confirmation through `IDialogService`.
   - [x] **T6.33** On confirm, call the existing deletion service (Recycle Bin only). On cancel, touch nothing.
-  - [ ] **T6.34** Add a dry-run toggle with the same behavior as `--dry-run`: it never calls the deletion service.
-  - [ ] **T6.35** Show the result (deleted N, failed M with reasons). Remove deleted rows from the list without a rescan.
+  - [x] **T6.34** Add a dry-run toggle with the same behavior as `--dry-run`: it never calls the deletion service.
+  - [x] **T6.35** Show the result (deleted N, failed M with reasons). Remove deleted rows from the list without a rescan.
   - [ ] **T6.36** Add tests with the fake dialog and fake deletion service: cancel does nothing, dry-run never deletes, one failure doesn't stop the rest.
 
 - **Step 8: Finish**

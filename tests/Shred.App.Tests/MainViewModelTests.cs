@@ -1,3 +1,4 @@
+using Shred.Core.DeletionHandler;
 using Shred.Core.Models;
 using Shred.Core.Scanner;
 using Shred.Core.Services;
@@ -452,6 +453,94 @@ public class MainViewModelTests
         Assert.Single(dialog.ConfirmCalls);
         Assert.Equal(0, deletionService.CallCount);
         Assert.Empty(deletionService.ReceivedFiles);
+    }
+
+    [Fact]
+    public async Task DeleteCommand_RemovesDeletedRowsAndShowsResultWithoutRescanning()
+    {
+        var timestamp = DateTime.UnixEpoch;
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\one\a.bin", 100, timestamp),
+                CreateEntry(@"C:\scan\two\b.bin", 200, timestamp),
+                CreateEntry(@"C:\scan\three\c.bin", 300, timestamp)
+            ]
+        };
+        var scanner = new FakeScanner(scanResult);
+        var dialog = new FakeDialogService { ConfirmResult = true };
+        var deletionService = new FakeDeletionService();
+        var viewModel = new MainViewModel(
+            new ShredService(scanner),
+            dialog,
+            deletionService);
+        await viewModel.ScanCommand.ExecuteAsync(null);
+        var callsAfterScan = scanner.CallCount;
+
+        viewModel.Rows.Single(row => row.Name == "a.bin").IsSelected = true;
+        viewModel.Rows.Single(row => row.Name == "c.bin").IsSelected = true;
+        viewModel.DeleteCommand.Execute(null);
+
+        Assert.Equal(new[] { "b.bin" }, viewModel.Rows.Select(row => row.Name));
+        Assert.Equal(0, viewModel.SelectedCount);
+        Assert.Equal(callsAfterScan, scanner.CallCount);
+        Assert.Equal("Deleted 2, failed 0.", viewModel.StatusText);
+        var message = Assert.Single(dialog.Messages);
+        Assert.Equal("Deletion result", message.Title);
+        Assert.Contains("Deleted 2, failed 0.", message.Message);
+
+        viewModel.SelectedSortKey = SortKey.Size;
+        Assert.Equal(new[] { "b.bin" }, viewModel.Rows.Select(row => row.Name));
+        Assert.Equal(callsAfterScan, scanner.CallCount);
+    }
+
+    [Fact]
+    public async Task DeleteCommand_WithPartialFailure_ContinuesAndReportsReasons()
+    {
+        var timestamp = DateTime.UnixEpoch;
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\one\a.bin", 100, timestamp),
+                CreateEntry(@"C:\scan\two\b.bin", 200, timestamp),
+                CreateEntry(@"C:\scan\three\c.bin", 300, timestamp)
+            ]
+        };
+        var dialog = new FakeDialogService { ConfirmResult = true };
+        var deletionService = new FakeDeletionService
+        {
+            OnDelete = file => file.Path.EndsWith("b.bin", StringComparison.Ordinal)
+                ? new RecycleBinMoveResult(
+                    file.Path,
+                    RecycleBinMoveStatus.Failed,
+                    null,
+                    "Access denied.")
+                : new RecycleBinMoveResult(
+                    file.Path,
+                    RecycleBinMoveStatus.MovedToRecycleBin,
+                    DateTime.UtcNow)
+        };
+        var viewModel = new MainViewModel(
+            new ShredService(new FakeScanner(scanResult)),
+            dialog,
+            deletionService);
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        viewModel.SelectAllCommand.Execute(null);
+        viewModel.DeleteCommand.Execute(null);
+
+        Assert.Equal(3, deletionService.CallCount);
+        var remainingRow = Assert.Single(viewModel.Rows);
+        Assert.Equal("b.bin", remainingRow.Name);
+        Assert.True(remainingRow.IsSelected);
+        Assert.Equal(1, viewModel.SelectedCount);
+        Assert.Equal("Deleted 2, failed 1.", viewModel.StatusText);
+        var message = Assert.Single(dialog.Messages);
+        Assert.Contains("Deleted 2, failed 1.", message.Message);
+        Assert.Contains(@"C:\scan\two\b.bin", message.Message);
+        Assert.Contains("Access denied.", message.Message);
     }
 
     [Fact]

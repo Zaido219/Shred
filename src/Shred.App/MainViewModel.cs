@@ -215,10 +215,66 @@ public partial class MainViewModel : ObservableObject
         if (!_dialogService.Confirm("Confirm deletion", message))
             return;
 
+        var deletedRows = new List<FileRowViewModel>();
+        var failures = new List<(FileRowViewModel Row, RecycleBinMoveResult Result)>();
         foreach (var row in selectedRows)
         {
-            _ = _deletionService.SoftDelete(row.FileEntry);
+            RecycleBinMoveResult result;
+            try
+            {
+                result = _deletionService.SoftDelete(row.FileEntry);
+            }
+            catch (Exception ex)
+            {
+                result = new RecycleBinMoveResult(
+                    row.FullPath,
+                    RecycleBinMoveStatus.Failed,
+                    null,
+                    ex.Message);
+            }
+
+            if (result.Status == RecycleBinMoveStatus.MovedToRecycleBin)
+            {
+                deletedRows.Add(row);
+            }
+            else
+            {
+                failures.Add((row, result));
+            }
         }
+
+        foreach (var row in deletedRows)
+        {
+            row.PropertyChanged -= OnRowPropertyChanged;
+            Rows.Remove(row);
+            _selectedPaths.Remove(row.FullPath);
+            _lastScanResult?.Entries.RemoveAll(
+                entry => string.Equals(entry.Path, row.FullPath, StringComparison.OrdinalIgnoreCase));
+        }
+
+        UpdateSelectionSummary();
+        UpdateSuggestionSummary();
+
+        var resultLines = new List<string>
+        {
+            $"Deleted {deletedRows.Count}, failed {failures.Count}."
+        };
+        if (failures.Count > 0)
+        {
+            resultLines.Add(string.Empty);
+            resultLines.Add("Failed files:");
+            foreach (var (row, failure) in failures)
+            {
+                string reason = string.IsNullOrWhiteSpace(failure.FailureReason)
+                    ? "Unknown reason"
+                    : failure.FailureReason;
+                resultLines.Add($"- {row.FullPath}: {reason}");
+            }
+        }
+
+        string resultMessage = string.Join(Environment.NewLine, resultLines);
+        StatusText = $"Deleted {deletedRows.Count}, failed {failures.Count}.";
+        _dialogService.ShowMessage("Deletion result", resultMessage);
     }
 
     [RelayCommand]
@@ -302,27 +358,7 @@ public partial class MainViewModel : ObservableObject
             };
             var suggestions = _shredService.Suggest(_lastScanResult!, suggestionOptions, sortOptions.Top);
             ReplaceRows(suggestions.Select(suggestion => new FileRowViewModel(suggestion)));
-
-            if (suggestions.Count > 0)
-            {
-                int establishedCount = suggestions.Count(suggestion => suggestion.tier == Tier.Established);
-                int recentCount = suggestions.Count(suggestion => suggestion.tier == Tier.Recent);
-                decimal reclaimableBytes = suggestions.Sum(
-                    suggestion => (decimal)suggestion.FileEntry.SizeBytes);
-                SuggestionHeaderText =
-                    $"{suggestions.Count} suggestions " +
-                    $"({establishedCount} established, {recentCount} recent), " +
-                    $"~{FormatSize(reclaimableBytes)} reclaimable";
-                ShowSuggestionHeader = true;
-                ShowNoSuggestionsMessage = false;
-            }
-            else
-            {
-                SuggestionHeaderText = string.Empty;
-                ShowSuggestionHeader = false;
-                ShowNoSuggestionsMessage = true;
-            }
-
+            UpdateSuggestionSummary();
             return;
         }
 
@@ -369,6 +405,31 @@ public partial class MainViewModel : ObservableObject
             {
                 UpdateSelectionSummary();
             }
+        }
+    }
+
+    private void UpdateSuggestionSummary()
+    {
+        if (!IsSuggestMode)
+            return;
+
+        if (Rows.Count > 0)
+        {
+            int establishedCount = Rows.Count(row => row.Tier == Tier.Established);
+            int recentCount = Rows.Count(row => row.Tier == Tier.Recent);
+            decimal reclaimableBytes = Rows.Sum(row => (decimal)row.SizeBytes);
+            SuggestionHeaderText =
+                $"{Rows.Count} suggestions " +
+                $"({establishedCount} established, {recentCount} recent), " +
+                $"~{FormatSize(reclaimableBytes)} reclaimable";
+            ShowSuggestionHeader = true;
+            ShowNoSuggestionsMessage = false;
+        }
+        else
+        {
+            SuggestionHeaderText = string.Empty;
+            ShowSuggestionHeader = false;
+            ShowNoSuggestionsMessage = true;
         }
     }
 
