@@ -231,6 +231,51 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task MultipleSelections_SurviveReSortWhenRowPositionsChange()
+    {
+        var t1 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\one\first.bin", 100, t1.AddDays(2)),
+                CreateEntry(@"C:\scan\two\second.bin", 300, t1),
+                CreateEntry(@"C:\scan\three\third.bin", 200, t1.AddDays(1))
+            ]
+        };
+        var viewModel = new MainViewModel(new ShredService(new FakeScanner(scanResult)));
+        await viewModel.ScanCommand.ExecuteAsync(null);
+
+        Assert.Equal(
+            new[] { "first.bin", "third.bin", "second.bin" },
+            viewModel.Rows.Select(row => row.Name));
+        var firstRow = viewModel.Rows.Single(row => row.Name == "first.bin");
+        var thirdRow = viewModel.Rows.Single(row => row.Name == "third.bin");
+        firstRow.IsSelected = true;
+        thirdRow.IsSelected = true;
+
+        viewModel.SelectedSortKey = SortKey.Size;
+        Assert.Equal(
+            new[] { "second.bin", "third.bin", "first.bin" },
+            viewModel.Rows.Select(row => row.Name));
+        Assert.True(viewModel.Rows.Single(row => row.Name == "first.bin").IsSelected);
+        Assert.False(viewModel.Rows.Single(row => row.Name == "second.bin").IsSelected);
+        Assert.True(viewModel.Rows.Single(row => row.Name == "third.bin").IsSelected);
+        Assert.Equal(2, viewModel.SelectedCount);
+        Assert.Equal("300 B", viewModel.SelectedSizeText);
+
+        viewModel.IsDescending = false;
+        Assert.Equal(
+            new[] { "first.bin", "third.bin", "second.bin" },
+            viewModel.Rows.Select(row => row.Name));
+        Assert.True(viewModel.Rows.Single(row => row.Name == "first.bin").IsSelected);
+        Assert.False(viewModel.Rows.Single(row => row.Name == "second.bin").IsSelected);
+        Assert.True(viewModel.Rows.Single(row => row.Name == "third.bin").IsSelected);
+        Assert.Equal(2, viewModel.SelectedCount);
+        Assert.Equal("300 B", viewModel.SelectedSizeText);
+    }
+
+    [Fact]
     public async Task Selection_SurvivesReSortByFullPath()
     {
         var t1 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);

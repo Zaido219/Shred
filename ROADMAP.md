@@ -159,7 +159,7 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
   - [x] **T6.27** Add `IsSelected` to the row ViewModel with a checkbox column, plus a `SelectedCount` and selected-size line.
   - [x] **T6.28** Track selection by full path, not by list position, so it survives re-sorting.
   - [x] **T6.29** Add "select all / clear" and a per-section select-all for Established and Recent.
-  - [ ] **T6.30** Add tests for selection that survives a re-sort.
+  - [x] **T6.30** Add tests for selection that survives a re-sort.
 
 - **Step 7: Deletion (same safety rules as the CLI)**
   - [ ] **T6.31** Define `IDialogService` in `Shred.App` (confirm, show message). Implement it in `Shred.Wpf`, and add a fake one for tests.
