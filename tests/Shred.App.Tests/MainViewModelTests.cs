@@ -7,6 +7,56 @@ namespace Shred.App.Tests;
 public class MainViewModelTests
 {
     [Fact]
+    public void SuggestOptions_DefaultToCliDefaults()
+    {
+        var viewModel = new MainViewModel(new ShredService());
+
+        Assert.False(viewModel.IsSuggestMode);
+        Assert.Equal(Enum.GetValues<Confidence>(), viewModel.ConfidenceLevels);
+        Assert.Equal(Confidence.Medium, viewModel.SelectedMinimumConfidence);
+    }
+
+    [Fact]
+    public async Task SuggestMode_FiltersByMinimumConfidenceWithoutRescanning()
+    {
+        var established = DateTime.UtcNow.AddDays(-60);
+        var scanResult = new ScanResult
+        {
+            Entries =
+            [
+                CreateEntry(@"C:\scan\low.exe", 101, established),
+                CreateEntry(@"C:\scan\medium.tmp", 102, established),
+                CreateEntry(@"C:\scan\high.tmp", 0, established)
+            ]
+        };
+        var scanner = new FakeScanner(scanResult);
+        var viewModel = new MainViewModel(new ShredService(scanner));
+
+        await viewModel.ScanCommand.ExecuteAsync(null);
+        Assert.Equal(3, viewModel.Rows.Count);
+        var callsAfterScan = scanner.CallCount;
+
+        viewModel.IsSuggestMode = true;
+        Assert.Equal(
+            new[] { "high.tmp", "medium.tmp" },
+            viewModel.Rows.Select(row => row.Name));
+
+        viewModel.SelectedMinimumConfidence = Confidence.Low;
+        Assert.Equal(
+            new[] { "high.tmp", "medium.tmp", "low.exe" },
+            viewModel.Rows.Select(row => row.Name));
+
+        viewModel.SelectedMinimumConfidence = Confidence.High;
+        Assert.Equal(
+            new[] { "high.tmp" },
+            viewModel.Rows.Select(row => row.Name));
+
+        viewModel.IsSuggestMode = false;
+        Assert.Equal(3, viewModel.Rows.Count);
+        Assert.Equal(callsAfterScan, scanner.CallCount);
+    }
+
+    [Fact]
     public void SortAndTopOptions_DefaultToCliDefaults()
     {
         var viewModel = new MainViewModel(new ShredService());

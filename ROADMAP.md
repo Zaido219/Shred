@@ -147,10 +147,10 @@ Goal: a Windows window that does what the CLI does (scan, sort, suggest, select,
 - **Step 4: Sort and filter controls**
   - [x] **T6.20** Bind a sort-key dropdown, a descending checkbox and a top-N box to ViewModel properties, matching the CLI flags and defaults.
   - [x] **T6.21** Re-apply sort/top to the last scan result without rescanning. Invalid top-N shows a message instead of crashing.
-  - [ ] **T6.22** Add tests for the options-to-rows behavior.
+  - [x] **T6.22** Add tests for the options-to-rows behavior.
 
 - **Step 5: Suggestions view**
-  - [ ] **T6.23** Add a "Suggest" mode/toggle with a min-confidence dropdown that uses the existing `SuggestionEngine`.
+  - [x] **T6.23** Add a "Suggest" mode/toggle with a min-confidence dropdown that uses the existing `SuggestionEngine`.
   - [ ] **T6.24** Show Established and Recent as two labelled sections, with confidence and the reasons under each file.
   - [ ] **T6.25** Show the header summary (`12 suggestions (9 established, 3 recent), ~1.8 GB reclaimable`) and a clear "nothing to suggest" message.
   - [ ] **T6.26** Add tests: the tier order and the count/size summary.

@@ -10,7 +10,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly ShredService _shredService;
     private CancellationTokenSource? _scanCancellation;
-    private IReadOnlyList<FileEntry>? _lastScanEntries;
+    private ScanResult? _lastScanResult;
     private string _lastScanSummary = string.Empty;
 
     public MainViewModel() : this(new ShredService())
@@ -27,6 +27,8 @@ public partial class MainViewModel : ObservableObject
 
     public IReadOnlyList<SortKey> SortKeys { get; } = Enum.GetValues<SortKey>();
 
+    public IReadOnlyList<Confidence> ConfidenceLevels { get; } = Enum.GetValues<Confidence>();
+
     [ObservableProperty]
     private SortKey _selectedSortKey = SortKey.Touch;
 
@@ -35,6 +37,12 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _topNText = string.Empty;
+
+    [ObservableProperty]
+    private bool _isSuggestMode;
+
+    [ObservableProperty]
+    private Confidence _selectedMinimumConfidence = Confidence.Medium;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
@@ -48,11 +56,27 @@ public partial class MainViewModel : ObservableObject
 
     private bool CanCancel() => IsScanning;
 
-    partial void OnSelectedSortKeyChanged(SortKey value) => ApplySort();
+    partial void OnSelectedSortKeyChanged(SortKey value)
+    {
+        if (!IsSuggestMode)
+            ApplySort();
+    }
 
-    partial void OnIsDescendingChanged(bool value) => ApplySort();
+    partial void OnIsDescendingChanged(bool value)
+    {
+        if (!IsSuggestMode)
+            ApplySort();
+    }
 
     partial void OnTopNTextChanged(string value) => ApplySort();
+
+    partial void OnIsSuggestModeChanged(bool value) => ApplySort();
+
+    partial void OnSelectedMinimumConfidenceChanged(Confidence value)
+    {
+        if (IsSuggestMode)
+            ApplySort();
+    }
 
     [RelayCommand(CanExecute = nameof(CanScan))]
     private async Task Scan()
@@ -80,7 +104,7 @@ public partial class MainViewModel : ObservableObject
                     progress: progress),
                 cancellation.Token);
 
-            _lastScanEntries = scanResult.Entries;
+            _lastScanResult = scanResult;
             _lastScanSummary = $"Scanned {scanResult.Entries.Count} files, skipped {scanResult.SkippedCount}";
             if (TryBuildSortOptions(out var sortOptions))
             {
@@ -107,7 +131,7 @@ public partial class MainViewModel : ObservableObject
 
     private void ApplySort()
     {
-        if (_lastScanEntries is null || IsScanning)
+        if (_lastScanResult is null || IsScanning)
             return;
 
         if (!TryBuildSortOptions(out var sortOptions))
@@ -136,7 +160,22 @@ public partial class MainViewModel : ObservableObject
 
     private void FillRows(SortOptions sortOptions)
     {
-        var fileList = _shredService.BuildFileList(_lastScanEntries!, sortOptions);
+        if (IsSuggestMode)
+        {
+            var suggestionOptions = new SuggestionOptions
+            {
+                minimumConfidence = SelectedMinimumConfidence
+            };
+            var suggestions = _shredService.Suggest(_lastScanResult!, suggestionOptions, sortOptions.Top);
+            Rows.Clear();
+            foreach (var suggestion in suggestions)
+            {
+                Rows.Add(new FileRowViewModel(suggestion.FileEntry));
+            }
+            return;
+        }
+
+        var fileList = _shredService.BuildFileList(_lastScanResult!.Entries, sortOptions);
         Rows.Clear();
         foreach (var file in fileList.DisplayedFiles)
         {

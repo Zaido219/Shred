@@ -44,6 +44,18 @@
                 <TextBox Text="{Binding TopNText, UpdateSourceTrigger=PropertyChanged}"
                          Width="60"
                          VerticalAlignment="Center" />
+                <CheckBox Content="Suggest"
+                          IsChecked="{Binding IsSuggestMode}"
+                          VerticalAlignment="Center"
+                          Margin="16,0,0,0" />
+                <TextBlock Text="Min confidence"
+                           VerticalAlignment="Center"
+                           Margin="16,0,4,0" />
+                <ComboBox ItemsSource="{Binding ConfidenceLevels}"
+                          SelectedItem="{Binding SelectedMinimumConfidence}"
+                          IsEnabled="{Binding IsSuggestMode}"
+                          Width="90"
+                          VerticalAlignment="Center" />
             </WrapPanel>
             <TextBlock Text="{Binding StatusText}"
                        Margin="0,6,0,0" />
