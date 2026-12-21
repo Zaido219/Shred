@@ -480,3 +480,16 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+# .NET build artifacts
+**/bin/
+**/obj/
+
+# Visual Studio
+.vs/
+
+# Publish artifacts
+**/publish/
+
+# Release packages
+/releases/
+*.zip
