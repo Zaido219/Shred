@@ -4,9 +4,10 @@ namespace Shred.Core.Scanner;
 
 public class FileScanner : IFileScanner
 {
-    private static readonly HashSet<string> IgnoreList =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
+    public const int ProgressBatchSize = 100;
+
+    private static readonly HashSet<string> IgnoreList = new(StringComparer.OrdinalIgnoreCase)
+    {
         ".git",
         "node_modules",
         "bin",
@@ -14,8 +15,7 @@ public class FileScanner : IFileScanner
         "AppData",
         "$RECYCLE.BIN",
         "System Volume Information"
-        };
-    public const int ProgressBatchSize = 100;
+    };
 
     public ScanResult Scan(
         string directoryPath,
@@ -24,135 +24,125 @@ public class FileScanner : IFileScanner
         IProgress<ScanProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(directoryPath);
-        scanOptions ??= new ScanOptions();
         cancellationToken.ThrowIfCancellationRequested();
 
-        FileAttributes rootAttributes;
+        if (!IsScannableDirectory(directoryPath))
+            return new ScanResult();
+
+        var enumerationOptions = CreateEnumerationOptions(scanOptions ?? new ScanOptions());
+        var entries = new List<FileEntry>();
+        var skipped = new List<SkippedFile>();
+        var processedCount = 0;
+
+        var pending = new Stack<DirectoryInfo>();
+        pending.Push(new DirectoryInfo(directoryPath));
+
+        while (pending.Count > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var directory = pending.Pop();
+
+            try
+            {
+                foreach (var file in directory.GetFiles("*", enumerationOptions))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    AddFile(file, entries, skipped);
+
+                    if (++processedCount % ProgressBatchSize == 0)
+                        ReportProgress(progress, entries, skipped);
+                }
+
+                PushChildDirectories(directory, enumerationOptions, pending, cancellationToken);
+            }
+            catch (Exception ex) when (IsFileSystemError(ex))
+            {
+                skipped.Add(CreateSkipped(directory.FullName, ex));
+            }
+        }
+
+        ReportProgress(progress, entries, skipped);
+
+        return new ScanResult
+        {
+            Entries = entries,
+            SkippedFiles = skipped
+        };
+    }
+
+    private static bool IsScannableDirectory(string path)
+    {
         try
         {
-            rootAttributes = File.GetAttributes(directoryPath);
+            var attributes = File.GetAttributes(path);
+
+            return attributes.HasFlag(FileAttributes.Directory)
+                && !attributes.HasFlag(FileAttributes.ReparsePoint);
         }
-        catch (FileNotFoundException)
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
-            return new ScanResult();
+            return false;
         }
-        catch (DirectoryNotFoundException)
-        {
-            return new ScanResult();
-        }
+    }
 
-        if ((rootAttributes & FileAttributes.ReparsePoint) != 0)
-        {
-            return new ScanResult();
-        }
+    private static EnumerationOptions CreateEnumerationOptions(ScanOptions options)
+    {
+        var attributesToSkip = FileAttributes.ReparsePoint;
 
-        var attributesToSkip = FileAttributes.Hidden
-            | FileAttributes.System
-            | FileAttributes.ReparsePoint;
+        if (!options.IncludeHidden)
+            attributesToSkip |= FileAttributes.Hidden;
 
-        if (scanOptions.IncludeHidden)
-            attributesToSkip &= ~FileAttributes.Hidden;
+        if (!options.IncludeSystem)
+            attributesToSkip |= FileAttributes.System;
 
-        if (scanOptions.IncludeSystem)
-            attributesToSkip &= ~FileAttributes.System;
-
-        var enumerateOptions = new EnumerationOptions
+        return new EnumerationOptions
         {
             AttributesToSkip = attributesToSkip,
             RecurseSubdirectories = false,
             IgnoreInaccessible = true
         };
+    }
 
-        var directoriesToScan = new Stack<string>();
-        directoriesToScan.Push(directoryPath);
+    private static void AddFile(FileInfo file, List<FileEntry> entries, List<SkippedFile> skipped)
+    {
+        try
+        {
+            entries.Add(FileEntry.FromFileInfo(file));
+        }
+        catch (Exception ex) when (IsFileSystemError(ex))
+        {
+            skipped.Add(CreateSkipped(file.FullName, ex));
+        }
+    }
 
-        List<FileEntry> fileEntries = new();
-        List<SkippedFile> skippedFiles = new();
-        var filesSinceLastReport = 0;
-
-        while (directoriesToScan.Count > 0)
+    private static void PushChildDirectories(
+        DirectoryInfo directory,
+        EnumerationOptions options,
+        Stack<DirectoryInfo> pending,
+        CancellationToken cancellationToken)
+    {
+        foreach (var child in directory.GetDirectories("*", options))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var currentDirectory = directoriesToScan.Pop();
-            foreach (var filePath in Directory.EnumerateFiles(currentDirectory, "*", enumerateOptions))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
 
-                FileEntry fileEntry;
-                try
-                {
-                    fileEntry = FileEntry.FromFileInfo(new FileInfo(filePath));
-                    fileEntries.Add(fileEntry);
-                }
-                catch (UnauthorizedAccessException)
-                {
-                    SkippedFile skippedFile = new SkippedFile();
-                    skippedFile.FilePath = filePath;
-                    skippedFile.SkippedReason = "UnauthorizedAccessException";
-
-                    skippedFiles.Add(skippedFile);
-
-                    continue;
-                }
-                catch (PathTooLongException)
-                {
-                    SkippedFile skippedFile = new SkippedFile();
-                    skippedFile.FilePath = filePath;
-                    skippedFile.SkippedReason = "PathTooLongException";
-
-                    skippedFiles.Add(skippedFile);
-
-                    continue;
-                }
-                catch (FileNotFoundException)
-                {
-                    SkippedFile skippedFile = new SkippedFile();
-                    skippedFile.FilePath = filePath;
-                    skippedFile.SkippedReason = "FileNotFoundException";
-
-                    skippedFiles.Add(skippedFile);
-
-                    continue;
-                }
-                catch (IOException)
-                {
-                    SkippedFile skippedFile = new SkippedFile();
-                    skippedFile.FilePath = filePath;
-                    skippedFile.SkippedReason = "IOException";
-
-                    skippedFiles.Add(skippedFile);
-
-                    continue;
-                }
-                finally
-                {
-                    filesSinceLastReport++;
-                    if (filesSinceLastReport >= ProgressBatchSize)
-                    {
-                        filesSinceLastReport = 0;
-                        progress?.Report(new ScanProgress(fileEntries.Count, skippedFiles.Count));
-                    }
-                }
-            }
-            foreach (var childDirectory in Directory.EnumerateDirectories(currentDirectory, "*", enumerateOptions))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                var directoryName = Path.GetFileName(childDirectory);
-
-                if (!IgnoreList.Contains(directoryName))
-                {
-                    directoriesToScan.Push(childDirectory);
-                }
-            }
+            if (!IgnoreList.Contains(child.Name))
+                pending.Push(child);
         }
-        // return one ScanResult from those 2 collections
-                ScanResult scanResult = new ScanResult();
-                scanResult.Entries = fileEntries;
-                scanResult.SkippedFiles = skippedFiles;
-
-                progress?.Report(new ScanProgress(fileEntries.Count, skippedFiles.Count));
-
-                return scanResult;
-
     }
+
+    // PathTooLongException, FileNotFoundException and DirectoryNotFoundException derive from IOException.
+    private static bool IsFileSystemError(Exception ex) =>
+        ex is IOException or UnauthorizedAccessException;
+
+    private static SkippedFile CreateSkipped(string path, Exception ex) => new()
+    {
+        FilePath = path,
+        SkippedReason = ex.GetType().Name
+    };
+
+    private static void ReportProgress(
+        IProgress<ScanProgress>? progress,
+        List<FileEntry> entries,
+        List<SkippedFile> skipped) =>
+        progress?.Report(new ScanProgress(entries.Count, skipped.Count));
 }
