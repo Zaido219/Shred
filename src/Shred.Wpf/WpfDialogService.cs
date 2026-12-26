@@ -7,23 +7,27 @@ public sealed class WpfDialogService : IDialogService
 {
     public bool Confirm(string title, string message)
     {
-        var owner = Application.Current?.MainWindow;
-        var result = owner is not null
-            ? MessageBox.Show(owner, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
-            : MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        return result == MessageBoxResult.Yes;
+        return ShowDialog(title, message, isConfirmation: true) == true;
     }
 
     public void ShowMessage(string title, string message)
     {
-        var owner = Application.Current?.MainWindow;
-        if (owner is not null)
+        ShowDialog(title, message, isConfirmation: false);
+    }
+
+    private static bool? ShowDialog(string title, string message, bool isConfirmation)
+    {
+        var dialog = new DialogWindow(title, message, isConfirmation);
+        if (Application.Current?.MainWindow is { IsVisible: true } owner)
         {
-            MessageBox.Show(owner, message, title, MessageBoxButton.OK, MessageBoxImage.Information);
+            dialog.Owner = owner;
+            dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
         }
         else
         {
-            MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Information);
+            dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
+
+        return dialog.ShowDialog();
     }
 }

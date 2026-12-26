@@ -15,7 +15,6 @@ WPF was chosen because Shred already targets Windows for Recycle Bin operations.
 - The .NET 10 SDK to build and run the projects.
 
 ## Build and test
-
 Run these commands from the repository root:
 
 ```powershell
@@ -38,6 +37,8 @@ dotnet run --project src\Shred.Wpf
 The GUI scans the same default folders as the CLI: Desktop, Documents, Pictures, Videos, Music, and `Downloads` under your user profile. There is no folder picker yet.
 
 ![Shred WPF window](docs/screenshot.png)
+
+The window uses WPF-UI for a Fluent look, with Mica where available and system light/dark theme support.
 
 What the window provides:
 
@@ -163,7 +164,7 @@ The default minimum suggestion confidence is Medium. Use `--min-confidence low` 
 | [`src/Shred.Core`](src/Shred.Core) | File scanning, grouping, sorting, suggestion rules and scoring, and the Recycle Bin service. UI-free. |
 | [`src/Shred.Cli`](src/Shred.Cli) | Argument parsing, choosing scan roots, console output, and command-line interaction. |
 | [`src/Shred.App`](src/Shred.App) | Framework-neutral ViewModels (`MainViewModel`, `FileRowViewModel`, `SkippedFileViewModel`) and UI abstractions (`IDialogService`). No WPF reference. |
-| [`src/Shred.Wpf`](src/Shred.Wpf) | WPF views (`MainWindow`) and `WpfDialogService` for native dialogs. Views only; behavior lives in `Shred.App`. |
+| [`src/Shred.Wpf`](src/Shred.Wpf) | WPF-UI views (`MainWindow`, `DialogWindow`) and `WpfDialogService` for modal dialogs. Views only; behavior lives in `Shred.App`. |
 | [`tests/Shred.Core.Tests`](tests/Shred.Core.Tests) | xUnit tests for Core behavior and CLI parsing/rendering/workflows. |
 | [`tests/Shred.App.Tests`](tests/Shred.App.Tests) | xUnit tests for ViewModels using fake scanner, dialog, and deletion services. |
 | [`tests/Shred.Wpf.Tests`](tests/Shred.Wpf.Tests) | WPF list grouping and virtualization tests. |
