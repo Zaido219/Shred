@@ -29,6 +29,7 @@ The solution includes three test projects:
 - `tests\Shred.Wpf.Tests` — WPF list grouping/virtualization checks.
 
 ## Run the GUI
+https://github.com/user-attachments/assets/16bf73b6-94dc-4d4a-bfdd-2704b2f565a4
 
 ```powershell
 dotnet run --project src\Shred.Wpf
@@ -36,7 +37,10 @@ dotnet run --project src\Shred.Wpf
 
 The GUI scans the same default folders as the CLI: Desktop, Documents, Pictures, Videos, Music, and `Downloads` under your user profile. There is no folder picker yet.
 
-![Shred WPF window](docs/screenshot.png)
+
+
+
+
 
 The window uses WPF-UI for a Fluent look, with Mica where available and system light/dark theme support.
 

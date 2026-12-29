@@ -493,3 +493,10 @@ $RECYCLE.BIN/
 # Release packages
 /releases/
 *.zip
+
+# Simulated demo: only the rendered walkthrough video is committed.
+# Page source, scripts, generated audio, and pinned tooling stay local.
+/demo/*
+!/demo/out/
+/demo/out/*
+!/demo/out/shred-demo.mp4
