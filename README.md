@@ -36,7 +36,9 @@ dotnet run --project src\Shred.Wpf
 
 The GUI scans the same default folders as the CLI: Desktop, Documents, Pictures, Videos, Music, and `Downloads` under your user profile. There is no folder picker yet.
 
-![Shred WPF window](docs/screenshot.png)
+<video src="demo/out/shred-demo.mp4" controls preload="metadata" width="100%">
+  <a href="demo/out/shred-demo.mp4">Watch the simulated Shred demo (MP4)</a>
+</video>
 
 The window uses WPF-UI for a Fluent look, with Mica where available and system light/dark theme support.
 
